@@ -1,5 +1,7 @@
 # CivicSense
 
+**Live:** https://civicsense-india.vercel.app
+
 **From reporting a problem to making it visible.** CivicSense is a community civic-issue platform for India. A citizen reports a problem with photos and a map pin. CivicSense structures the report with AI, works out which civic body is responsible, hands the complaint to that body's real channel, and keeps a public timeline until the reporter confirms the fix.
 
 ## Problem
