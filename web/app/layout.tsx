@@ -12,10 +12,8 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'sw
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f6f7f9' },
-    { media: '(prefers-color-scheme: dark)', color: '#0d1015' },
-  ],
+  // Light is the default theme; ThemeProvider updates this tag when the user picks dark.
+  themeColor: '#f6f7f9',
 };
 
 export const metadata: Metadata = {

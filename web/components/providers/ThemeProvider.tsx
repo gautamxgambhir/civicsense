@@ -8,7 +8,7 @@ export type ThemePref = 'light' | 'dark' | 'system';
 const KEY = 'civicsense:theme';
 
 /** Runs before first paint (inlined in <head>) so the page never flashes the wrong theme. */
-export const THEME_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem('${KEY}')||'system';var d=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var c=document.documentElement.classList;c.toggle('dark',d);}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem('${KEY}')||'light';var d=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var c=document.documentElement.classList;c.toggle('dark',d);}catch(e){}})();`;
 
 interface ThemeState {
   pref: ThemePref;
@@ -22,7 +22,7 @@ function systemDark() {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [pref, setPrefState] = useState<ThemePref>('system');
+  const [pref, setPrefState] = useState<ThemePref>('light');
   const [resolved, setResolved] = useState<'light' | 'dark'>('light');
 
   const apply = useCallback((p: ThemePref) => {
@@ -33,7 +33,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    let p: ThemePref = 'system';
+    let p: ThemePref = 'light';
     try {
       const stored = localStorage.getItem(KEY);
       if (stored === 'light' || stored === 'dark' || stored === 'system') p = stored;
@@ -42,7 +42,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     apply(p);
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {
-      const current = (localStorage.getItem(KEY) as ThemePref | null) ?? 'system';
+      const current = (localStorage.getItem(KEY) as ThemePref | null) ?? 'light';
       if (current === 'system') apply('system');
     };
     mq.addEventListener('change', onChange);
