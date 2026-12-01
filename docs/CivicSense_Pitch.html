@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicSense: AI that gets your street fixed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   CivicSense pitch deck
+   Palette = the app's own: page grey, ink, one civic teal (#0D746B).
+   "AI" is always highlighted with .ai (teal pill). No other accent colours.
+   Edit the whole look from :root below.
+   ===================================================================== */
+
+/* === THEME TOKENS === */
+:root {
+    --stage-bg: #e4e7ea;
+    --slide-bg: #F6F7F9;
+    --card: #ffffff;
+    --ink: #111827;
+    --muted: #5B6475;
+    --line: #DFE3E9;
+    --teal: #0D746B;
+    --teal-deep: #0F645E;
+    --tint: #E6F1EF;
+    --font-display: 'Bricolage Grotesque', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* === FIXED 16:9 STAGE (viewport-base.css, included in full) === */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+    .deck-controls {
+        display: none !important;
+    }
+    .r, .pop { opacity: 1 !important; transform: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* === SHARED SLIDE CHROME === */
+.slide { font-family: var(--font-display); color: var(--ink); }
+.bg {
+    position: absolute; inset: 0;
+    background:
+        radial-gradient(900px 700px at 82% 40%, rgba(13,116,107,.07), transparent 62%),
+        radial-gradient(circle, rgba(17,24,39,.065) 1.6px, transparent 1.7px) 0 0 / 34px 34px;
+}
+.kicker {
+    position: absolute; left: 120px; top: 92px;
+    font: 500 21px var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--teal);
+}
+.kicker::before {
+    content: ""; display: inline-block; width: 12px; height: 12px; background: var(--teal);
+    border-radius: 3px; margin-right: 16px; vertical-align: 1px;
+}
+.brand {
+    position: absolute; right: 120px; top: 80px; display: flex; align-items: center; gap: 12px;
+    font: 800 28px var(--font-display); letter-spacing: -.02em;
+}
+/* CivicSense logo mark (map pin over a skyline), teal on transparent */
+.mark {
+    width: 48px; height: 48px; display: inline-block; flex: none;
+    background: url(deck-assets/logo-mark.png) center / contain no-repeat;
+}
+.pageno {
+    position: absolute; right: 120px; bottom: 64px;
+    font: 500 20px var(--font-mono); color: var(--muted); letter-spacing: .08em;
+}
+.foot {
+    position: absolute; left: 120px; bottom: 64px;
+    font: 500 20px var(--font-mono); color: var(--muted); letter-spacing: .06em;
+}
+
+/* === TYPE === */
+h1, h2 { font-weight: 800; letter-spacing: -.045em; color: var(--ink); }
+.h2 { position: absolute; left: 112px; top: 170px; font-size: 92px; line-height: 1.0; width: 1680px; }
+.ai {
+    display: inline-block; background: var(--teal); color: #fff; border-radius: .14em;
+    padding: 0 .16em .06em; letter-spacing: -.02em; line-height: 1.05;
+}
+.teal { color: var(--teal); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--font-mono); }
+
+/* === COMPONENTS === */
+.card {
+    position: absolute; background: var(--card); border: 1.5px solid var(--line); border-radius: 22px;
+    box-shadow: 0 18px 40px -30px rgba(17,24,39,.35);
+}
+.frame {
+    position: absolute; background: #fff; border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 40px 80px -40px rgba(13,79,73,.45);
+}
+.frame img { display: block; width: 100%; max-height: none; }
+.browser { border-radius: 16px; }
+.browser::before {
+    content: ""; display: block; height: 38px; background: #EEF0F3; border-bottom: 1.5px solid var(--line);
+    background-image: radial-gradient(circle at 24px 19px, #cfd4db 6px, transparent 7px),
+                      radial-gradient(circle at 46px 19px, #cfd4db 6px, transparent 7px),
+                      radial-gradient(circle at 68px 19px, #cfd4db 6px, transparent 7px);
+}
+.chip {
+    display: inline-flex; align-items: center; gap: 12px; font: 500 20px var(--font-mono);
+    background: var(--card); color: var(--ink); border: 1.5px solid var(--line); padding: 11px 18px; border-radius: 12px;
+    white-space: nowrap; box-shadow: 0 14px 30px -18px rgba(17,24,39,.35);
+}
+.chip b { color: var(--teal); font-weight: 600; }
+.tag {
+    font: 600 18px var(--font-mono); background: var(--teal); color: #fff; padding: 3px 9px; border-radius: 6px; letter-spacing: .04em;
+}
+.tag.rule { background: var(--tint); color: var(--teal-deep); }
+.num {
+    font: 600 20px var(--font-mono); color: var(--teal); letter-spacing: .08em;
+}
+
+/* === ENTRANCE ANIMATIONS (triggered by .visible on the slide) === */
+.r { opacity: 0; transform: translateY(36px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.visible .r { opacity: 1; transform: none; }
+.pop { opacity: 0; transform: scale(.9); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+.visible .pop { opacity: 1; transform: none; }
+.d1 { transition-delay: .05s; } .d2 { transition-delay: .18s; } .d3 { transition-delay: .32s; }
+.d4 { transition-delay: .46s; } .d5 { transition-delay: .6s; } .d6 { transition-delay: .74s; }
+.d7 { transition-delay: .88s; } .d8 { transition-delay: 1.02s; } .d9 { transition-delay: 1.16s; }
+
+/* === SLIDE 1: TITLE === */
+.s1 h1 { position: absolute; left: 112px; top: 250px; width: 1000px; font-size: 136px; line-height: .97; }
+.s1 .sub { position: absolute; left: 120px; top: 745px; width: 800px; font: 500 32px/1.42 var(--font-display); color: var(--muted); }
+.s1 .lens { position: absolute; right: 300px; top: 150px; width: 400px; height: 866px; border-radius: 44px; border: 2px solid var(--ink); }
+.scan {
+    position: absolute; left: 0; right: 0; height: 110px; top: -110px;
+    background: linear-gradient(180deg, transparent, rgba(13,116,107,.16) 85%, rgba(13,116,107,.5));
+}
+.visible .scan { animation: scan 3.8s var(--ease) 1s infinite; }
+@keyframes scan { 0% { top: -110px; } 70%, 100% { top: 880px; } }
+.s1 .box { position: absolute; right: 318px; top: 395px; width: 364px; height: 498px; border: 3px solid var(--teal); border-radius: 12px; box-shadow: 0 0 0 6px rgba(13,116,107,.12); }
+.s1 .c1 { position: absolute; right: 610px; top: 350px; }
+.s1 .c2 { position: absolute; right: 120px; top: 520px; }
+.s1 .c3 { position: absolute; right: 360px; top: 690px; }
+.s1 .c4 { position: absolute; right: 150px; top: 880px; }
+
+/* === SLIDE 2: PROBLEM === */
+.s2 h2 { position: absolute; left: 112px; top: 220px; width: 900px; font-size: 120px; line-height: .98; }
+.s2 .lede { position: absolute; left: 120px; top: 640px; width: 780px; font: 500 30px/1.45 var(--font-display); color: var(--muted); }
+.s2 .q { left: 1060px; width: 740px; height: 214px; padding: 32px 40px; }
+.s2 .q h3 { font: 700 40px var(--font-display); letter-spacing: -.02em; margin: 10px 0 8px; }
+.s2 .q p { font: 500 25px/1.4 var(--font-display); color: var(--muted); }
+
+/* === SLIDE 3: FLOW === */
+.step { width: 312px; height: 282px; padding: 28px 26px; top: 340px; }
+.step .dot { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--teal); color: var(--teal); display: flex; align-items: center; justify-content: center; font: 600 22px var(--font-mono); }
+.step h3 { font: 700 34px var(--font-display); letter-spacing: -.02em; margin: 24px 0 8px; }
+.step p { font: 500 21px/1.4 var(--font-display); color: var(--muted); }
+.step.hot { background: var(--teal); border-color: var(--teal); }
+.step.hot h3, .step.hot p { color: #fff; }
+.step.hot .dot { border-color: #fff; color: #fff; }
+.connector { position: absolute; top: 480px; height: 2px; background: var(--line); }
+
+/* === SLIDE 4: AI UNDERSTANDING === */
+.quote { left: 120px; top: 470px; width: 600px; height: 420px; padding: 44px; }
+.quote p.q { font: 500 italic 34px/1.38 var(--font-display); }
+.quote .src { position: absolute; left: 44px; bottom: 40px; font: 500 18px var(--font-mono); color: var(--muted); letter-spacing: .04em; }
+.arrow { position: absolute; font: 600 54px var(--font-mono); color: var(--teal); }
+
+/* === SLIDE 11: ARCHITECTURE === */
+.node { padding: 30px 34px; }
+.node h3 { font: 700 34px var(--font-display); letter-spacing: -.02em; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+.node ul { list-style: none; }
+.node li { font: 500 23px/1.6 var(--font-display); color: var(--muted); }
+.node li::before { content: "—  "; color: var(--teal); }
+.node.hot { border: 2.5px solid var(--teal); }
+.node.ai-node { background: var(--teal); border-color: var(--teal); }
+.node.ai-node h3, .node.ai-node li { color: #fff; }
+.node.ai-node li::before { color: #fff; }
+
+/* === EDIT MODE (press E) === */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 18px; left: 18px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity .3s ease;
+    font: 600 14px var(--font-mono); background: var(--ink); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--teal); }
+body.editing [data-editable] { outline: 2px dashed rgba(13,116,107,.5); outline-offset: 6px; cursor: text; }
+
+/* === PROGRESS (outside the slide design) === */
+.progress { position: fixed; left: 0; bottom: 0; height: 4px; background: var(--teal); z-index: 999; transition: width .4s var(--ease); }
+</style>
+</head>
+<body>
+<div class="edit-hotzone" aria-hidden="true"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">EDIT</button>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage" aria-label="CivicSense pitch deck">
+
+<!-- =============================== 01 TITLE =============================== -->
+<section class="slide s1" aria-label="Title">
+    <div class="bg"></div>
+    <div class="kicker r d1">AI in real-world problem solving</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h1 class="r d2" data-editable>One photo.<br><span class="ai">AI</span> does the<br>paperwork.</h1>
+    <p class="sub r d3" data-editable>CivicSense reads a citizen’s report, works out which civic body owns the problem, prepares the complaint, and keeps it public until the fix is verified.</p>
+    <div class="foot r d3" style="color:var(--ink)">From reporting a problem to <span class="teal">making it visible.</span></div>
+    <div class="frame lens r d3"><img src="deck-assets/feed-mobile.png" alt="CivicSense feed on a phone"><div class="scan"></div></div>
+    <div class="box pop d5"></div>
+    <div class="chip c1 pop d5"><span class="tag">AI</span>category <b>pothole</b></div>
+    <div class="chip c2 pop d6"><span class="tag">AI</span>severity <b>medium</b></div>
+    <div class="chip c3 pop d7"><span class="tag rule">OWNER</span>responsible body <b>BMC, Roads &amp; Traffic</b></div>
+    <div class="chip c4 pop d8"><span class="tag">AI</span>duplicates <b>1 related nearby</b></div>
+</section>
+
+<!-- =============================== 02 PROBLEM =============================== -->
+<section class="slide s2" aria-label="The problem">
+    <div class="bg"></div>
+    <div class="kicker r d1">The problem</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="r d2" data-editable>One pothole.<br>Four counters.<br><span class="teal">Zero visibility.</span></h2>
+    <p class="lede r d3" data-editable>Civic problems are easy to see and hard to get fixed. The system exists, but the citizen is left to figure it out alone.</p>
+    <div class="card q r d3" style="top:200px"><span class="num">01</span><h3>Who owns it?</h3><p>Corporation, water board or traffic police: a pothole, a leak and a signal belong to different bodies.</p></div>
+    <div class="card q r d4" style="top:442px"><span class="num">02</span><h3>Where do I file it?</h3><p>Every body runs its own portal, app or helpline.</p></div>
+    <div class="card q r d5" style="top:684px"><span class="num">03</span><h3>Did anything happen?</h3><p>A complaint number, then silence. Neighbours file the same issue again, separately.</p></div>
+    <div class="pageno">02 / 12</div>
+</section>
+
+<!-- =============================== 03 FLOW =============================== -->
+<section class="slide s3" aria-label="How CivicSense works">
+    <div class="bg"></div>
+    <div class="kicker r d1">Meet CivicSense</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="h2 r d2" data-editable>Report once. CivicSense handles the rest.</h2>
+    <div class="connector" style="left:120px;width:1680px"></div>
+    <div class="card step r d3" style="left:120px"><div class="dot">01</div><h3>Snap</h3><p>Photo, map pin and a few words, in any language mix.</p></div>
+    <div class="card step hot r d4" style="left:462px"><div class="dot">02</div><h3><span style="background:#fff;color:var(--teal);border-radius:8px;padding:0 8px">AI</span> reads</h3><p>Category, severity, a clean title, duplicates, spam.</p></div>
+    <div class="card step r d5" style="left:804px"><div class="dot">03</div><h3>Find the owner</h3><p>Right civic body and department for that spot.</p></div>
+    <div class="card step r d6" style="left:1146px"><div class="dot">04</div><h3>File &amp; track</h3><p>Ready complaint for the official channel, public timeline.</p></div>
+    <div class="card step r d7" style="left:1488px"><div class="dot">05</div><h3>Verify</h3><p>The reporter and neighbours confirm the fix.</p></div>
+    <div class="frame browser r d8" style="left:260px;top:700px;width:1400px"><img src="deck-assets/feed-desktop.png" alt="CivicSense community feed on desktop"></div>
+</section>
+
+<!-- =============================== 04 AI: UNDERSTANDING =============================== -->
+<section class="slide s4" aria-label="AI understands the report">
+    <div class="bg"></div>
+    <div class="kicker r d1">AI · Understanding</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="h2 r d2" data-editable><span class="ai">AI</span> turns a messy message<br>into a clean report.</h2>
+    <div class="card quote r d3">
+        <p class="q" data-editable>“there is a big gaddha on the road near my building its been 2 weeks, bikes are falling at night because no light also”</p>
+        <div class="src">REAL INPUT FROM OUR LIVE GEMINI TEST</div>
+    </div>
+    <div class="arrow r d4" style="left:756px;top:640px">→</div>
+    <div class="frame r d4" style="left:860px;top:470px;width:940px"><img src="deck-assets/ai.png" alt="AI report assistant suggestions in the app"></div>
+    <div class="r d5" style="position:absolute;left:860px;top:820px;display:flex;gap:14px;flex-wrap:wrap;width:960px">
+        <span class="chip"><span class="tag">AI</span>category</span>
+        <span class="chip"><span class="tag">AI</span>severity</span>
+        <span class="chip"><span class="tag">AI</span>clean title</span>
+        <span class="chip"><span class="tag">AI</span>what the photo shows</span>
+    </div>
+    <div class="pageno">04 / 12</div>
+</section>
+
+<!-- =============================== 05 AI: CHECKING =============================== -->
+<section class="slide s5" aria-label="AI checks the report">
+    <div class="bg"></div>
+    <div class="kicker r d1">AI · Checking</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="h2 r d2" data-editable>Before anyone sees it,<br><span class="ai">AI</span> checks it.</h2>
+    <div class="card r d3" style="left:120px;top:450px;width:900px;height:480px;padding:44px">
+        <span class="num">01</span>
+        <h3 style="font:700 44px var(--font-display);letter-spacing:-.02em;margin:12px 0 10px">Already reported?</h3>
+        <p style="font:500 26px/1.45 var(--font-display);color:var(--muted);width:780px">Nearby reports are matched by distance and wording, then <b class="teal">AI</b> re-ranks them. People support the existing issue instead of filing it again.</p>
+        <div class="frame" style="position:relative;margin-top:34px;width:810px;box-shadow:none"><img src="deck-assets/related.png" alt="Related reports nearby, 81% similar"></div>
+    </div>
+    <div class="card r d4" style="left:1060px;top:450px;width:740px;height:142px;padding:28px 36px"><span class="num">02</span><h3 style="font:700 32px var(--font-display);margin-top:6px">Spam or abuse? Held for review.</h3></div>
+    <div class="card r d5" style="left:1060px;top:619px;width:740px;height:142px;padding:28px 36px"><span class="num">03</span><h3 style="font:700 32px var(--font-display);margin-top:6px">Missing a landmark? It asks.</h3></div>
+    <div class="card r d6" style="left:1060px;top:788px;width:740px;height:142px;padding:28px 36px"><span class="num">04</span><h3 style="font:700 32px var(--font-display);margin-top:6px">Reads the photo for damage.</h3></div>
+    <div class="pageno">05 / 12</div>
+</section>
+
+<!-- =============================== 06 AI: PRINCIPLE =============================== -->
+<section class="slide s6" aria-label="AI suggests, citizens decide">
+    <div class="bg"></div>
+    <div class="kicker r d1">AI · Done right</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="r d2" data-editable style="position:absolute;left:112px;top:230px;font-size:160px;line-height:.98"><span class="ai">AI</span> suggests.<br>Citizens decide.</h2>
+    <div class="r d4" style="position:absolute;left:120px;top:690px;width:520px;border-top:4px solid var(--teal);padding-top:26px">
+        <h3 style="font:700 34px var(--font-display);letter-spacing:-.02em">Always editable</h3>
+        <p style="font:500 24px/1.45 var(--font-display);color:var(--muted);margin-top:10px">Every suggestion can be accepted, edited or ignored.</p></div>
+    <div class="r d5" style="position:absolute;left:700px;top:690px;width:520px;border-top:4px solid var(--teal);padding-top:26px">
+        <h3 style="font:700 34px var(--font-display);letter-spacing:-.02em">Always audited</h3>
+        <p style="font:500 24px/1.45 var(--font-display);color:var(--muted);margin-top:10px">Every AI call is stored with its model, latency and validated output.</p></div>
+    <div class="r d6" style="position:absolute;left:1280px;top:690px;width:520px;border-top:4px solid var(--teal);padding-top:26px">
+        <h3 style="font:700 34px var(--font-display);letter-spacing:-.02em">Never a single point of failure</h3>
+        <p style="font:500 24px/1.45 var(--font-display);color:var(--muted);margin-top:10px">If AI is slow or down, the report still goes through.</p></div>
+    <div class="pageno">06 / 12</div>
+</section>
+
+<!-- =============================== 07 OWNER + HONEST HAND-OFF =============================== -->
+<section class="slide s7" aria-label="Finding the responsible authority">
+    <div class="bg"></div>
+    <div class="kicker r d1">Finding the owner</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="h2 r d2" data-editable>The right desk, found for you.</h2>
+    <div class="frame r d3" style="left:120px;top:320px;width:1000px"><img src="deck-assets/routing.png" alt="Responsible authority shown before submitting"></div>
+    <div class="r d4" style="position:absolute;left:120px;top:560px;width:1000px;font:500 28px/2.05 var(--font-display)">
+        <div>Pothole · Mumbai <span class="teal">→ BMC, Roads &amp; Traffic</span></div>
+        <div>Water leak · Bengaluru <span class="teal">→ BWSSB, Water Supply</span></div>
+        <div>Broken signal · Delhi <span class="teal">→ Delhi Traffic Police</span></div>
+        <div>Any issue · Shillong <span class="teal">→ CPGRAMS, the national portal</span></div>
+    </div>
+    <div class="card r d5" style="left:1220px;top:320px;width:580px;height:610px;padding:44px">
+        <div style="font:800 120px/1 var(--font-display);letter-spacing:-.05em;color:var(--teal)">16</div>
+        <div style="font:600 28px var(--font-display);margin:4px 0 22px">civic bodies, 64 departments mapped</div>
+        <p style="font:500 24px/1.5 var(--font-display);color:var(--muted)">No Indian civic body offers a public complaint API yet. So we <b style="color:var(--ink)">prepare the complaint</b> and hand you the official portal and helpline. You open it in one tap, paste, file, and log the reference. We never claim it was sent when it wasn’t.</p>
+        <div style="margin-top:26px" class="chip"><span class="tag rule">READY</span>Open311 API adapter</div>
+    </div>
+    <div class="pageno">07 / 12</div>
+</section>
+
+<!-- =============================== 08 COMMUNITY =============================== -->
+<section class="slide s8" aria-label="Community visibility">
+    <div class="bg"></div>
+    <div class="kicker r d1">Community</div>
+    <h2 class="r d2" data-editable style="position:absolute;left:112px;top:190px;width:680px;font-size:88px;line-height:1">One issue.<br>The whole street sees it.</h2>
+    <div class="r d3" style="position:absolute;left:120px;top:560px;width:620px">
+        <div style="border-top:4px solid var(--teal);padding-top:20px;margin-bottom:34px"><h3 style="font:700 32px var(--font-display)">Support, don’t re-file</h3><p style="font:500 23px/1.45 var(--font-display);color:var(--muted);margin-top:6px">One public issue gathers every affected neighbour.</p></div>
+        <div style="border-top:4px solid var(--teal);padding-top:20px;margin-bottom:34px"><h3 style="font:700 32px var(--font-display)">Trending this week</h3><p style="font:500 23px/1.45 var(--font-display);color:var(--muted);margin-top:6px">What’s hurting most rises to the top.</p></div>
+        <div style="border-top:4px solid var(--teal);padding-top:20px"><h3 style="font:700 32px var(--font-display)">Comments add context</h3><p style="font:500 23px/1.45 var(--font-display);color:var(--muted);margin-top:6px">Updates from people who walk past it every day.</p></div>
+    </div>
+    <div class="frame browser r d4" style="left:830px;top:150px;width:1330px"><img src="deck-assets/feed-desktop.png" alt="CivicSense community feed with trending issues"></div>
+    <div class="pageno" style="background:var(--slide-bg);padding:4px 10px;border-radius:8px">08 / 12</div>
+</section>
+
+<!-- =============================== 09 TRACK + ESCALATE =============================== -->
+<section class="slide s9" aria-label="Tracking and escalation">
+    <div class="bg"></div>
+    <div class="kicker r d1">Accountability</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="h2 r d2" data-editable>From “filed” to “fixed”, in public.</h2>
+    <div class="frame r d3" style="left:120px;top:320px;width:980px;height:660px"><img src="deck-assets/timeline-verified.png" alt="Public timeline ending in a verified fix"></div>
+    <div class="frame r d4" style="left:1180px;top:320px;width:300px"><img src="deck-assets/escalation-panel.png" alt="Escalation to CPGRAMS prepared for an overdue report"></div>
+    <div class="r d5" style="position:absolute;left:1520px;top:330px;width:280px">
+        <h3 style="font:700 34px/1.15 var(--font-display);letter-spacing:-.02em">Overdue?<br><span class="teal">Escalate.</span></h3>
+        <p style="font:500 22px/1.45 var(--font-display);color:var(--muted);margin-top:14px">Past the expected date, CivicSense prepares a CPGRAMS escalation that cites the original complaint.</p>
+        <p style="font:500 22px/1.45 var(--font-display);color:var(--muted);margin-top:18px">Updates from the official channel are logged by the reporter and labelled that way. Nothing is shown as an authority statement unless it is one.</p>
+    </div>
+    <div class="pageno">09 / 12</div>
+</section>
+
+<!-- =============================== 10 PRIVACY =============================== -->
+<section class="slide s10" aria-label="Privacy">
+    <div class="bg"></div>
+    <div class="kicker r d1">Privacy by default</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="h2 r d2" data-editable>Evidence, not exposure.</h2>
+    <div class="frame r d3" style="left:120px;top:330px;width:560px"><img src="deck-assets/blurred.png" alt="Evidence photo blurred by default"></div>
+    <div class="frame r d4" style="left:720px;top:330px;width:560px"><img src="deck-assets/revealed.png" alt="Evidence photo revealed on tap"></div>
+    <div class="mono r d4" style="position:absolute;left:120px;top:820px;font-size:20px;color:var(--muted);letter-spacing:.06em">BLURRED IN THE FEED &nbsp;→&nbsp; TAP TO REVEAL &nbsp;→&nbsp; TAP TO RE-BLUR</div>
+    <div class="r d5" style="position:absolute;left:1360px;top:330px;width:440px">
+        <div style="border-top:4px solid var(--teal);padding-top:20px;margin-bottom:34px"><h3 style="font:700 30px var(--font-display)">Blurred until you choose</h3><p style="font:500 22px/1.45 var(--font-display);color:var(--muted);margin-top:6px">Only a tiny preview loads in the feed.</p></div>
+        <div style="border-top:4px solid var(--teal);padding-top:20px;margin-bottom:34px"><h3 style="font:700 30px var(--font-display)">Location data stripped</h3><p style="font:500 22px/1.45 var(--font-display);color:var(--muted);margin-top:6px">Photos are re-encoded on the phone before upload.</p></div>
+        <div style="border-top:4px solid var(--teal);padding-top:20px"><h3 style="font:700 30px var(--font-display)">Anonymous means anonymous</h3><p style="font:500 22px/1.45 var(--font-display);color:var(--muted);margin-top:6px">Hidden from other users, down to the database.</p></div>
+    </div>
+    <div class="pageno">10 / 12</div>
+</section>
+
+<!-- =============================== 11 TECH =============================== -->
+<section class="slide s11" aria-label="Technology and architecture">
+    <div class="bg"></div>
+    <div class="kicker r d1">How it works</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="h2 r d2" data-editable>The tech behind it.</h2>
+    <svg class="r d3" style="position:absolute;left:0;top:0;width:1920px;height:1080px;max-width:none;max-height:none" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g stroke="#0D746B" stroke-width="3" fill="none">
+            <path d="M600 470 H720"/><path d="M1200 470 H1320"/>
+            <path d="M960 600 V650 H360 V700"/><path d="M960 600 V700"/><path d="M960 650 H1560 V700"/>
+        </g>
+        <g fill="#0D746B"><path d="M720 462 l14 8 -14 8z"/><path d="M1320 462 l14 8 -14 8z"/></g>
+    </svg>
+    <div class="card node r d3" style="left:120px;top:330px;width:480px;height:270px"><h3>Browser</h3><ul><li>Next.js 14 · React · Tailwind</li><li>Leaflet + OpenStreetMap</li><li>On-device photo clean-up</li></ul></div>
+    <div class="card node hot r d4" style="left:720px;top:330px;width:480px;height:270px"><h3>Next.js server</h3><ul><li>Report &amp; AI API routes</li><li>Authority finder + adapters</li><li>Secrets never reach the browser</li></ul></div>
+    <div class="card node r d5" style="left:1320px;top:330px;width:480px;height:270px"><h3>Supabase</h3><ul><li>Postgres + row-level security</li><li>Auth: email + Google</li><li>Private photo storage</li></ul></div>
+    <div class="card node ai-node r d6" style="left:120px;top:700px;width:480px;height:210px"><h3><span style="background:#fff;color:var(--teal);border-radius:8px;padding:0 10px">AI</span> Google Gemini</h3><ul><li>Model fallback chain</li><li>Schema-checked JSON output</li></ul></div>
+    <div class="card node r d7" style="left:720px;top:700px;width:480px;height:210px"><h3>Nominatim (OSM)</h3><ul><li>GPS → ward, city, state</li><li>Place search, cached</li></ul></div>
+    <div class="card node r d8" style="left:1320px;top:700px;width:480px;height:210px"><h3>Official channels</h3><ul><li>Portal · helpline hand-off</li><li>Open311 adapter, ready</li></ul></div>
+    <div class="r d9 mono" style="position:absolute;left:120px;top:960px;font-size:20px;color:var(--muted);letter-spacing:.05em">ROW-LEVEL SECURITY ON EVERY TABLE · 73 DATABASE CHECKS · 37 ATTACK TESTS · 40 UNIT TESTS</div>
+</section>
+
+<!-- =============================== 12 CLOSE =============================== -->
+<section class="slide s12" aria-label="Closing">
+    <div class="bg"></div>
+    <div class="kicker r d1">Built for every Indian city</div>
+    <div class="brand r d1"><i class="mark"></i>CivicSense</div>
+    <h2 class="r d2" data-editable style="position:absolute;left:112px;top:200px;width:860px;font-size:66px;line-height:1.08">CivicSense doesn’t replace government grievance systems.</h2>
+    <p class="r d3" data-editable style="position:absolute;left:120px;top:500px;width:820px;font:600 40px/1.3 var(--font-display);letter-spacing:-.02em">It makes the citizen experience around them more <span class="teal">connected, visible and accountable.</span></p>
+    <div class="r d4" style="position:absolute;left:120px;top:780px;font:800 96px var(--font-display);letter-spacing:-.045em">Thank you.</div>
+    <div class="foot r d5" style="color:var(--ink)">From reporting a problem to <span class="teal">making it visible.</span></div>
+    <div class="frame r d3" style="left:1030px;top:200px;width:770px"><img src="deck-assets/map-india.png" alt="Map of reported civic issues across India"></div>
+    <div class="r d5" style="position:absolute;left:1030px;top:690px;width:770px;display:flex;gap:14px;flex-wrap:wrap">
+        <span class="chip"><span class="tag">AI</span>assisted reporting</span>
+        <span class="chip"><span class="tag rule">OWNER</span>16 bodies mapped</span>
+        <span class="chip"><span class="tag rule">PUBLIC</span>timeline to the fix</span>
+    </div>
+    <div class="pageno">12 / 12</div>
+</section>
+
+</main>
+</div>
+<div class="progress" id="progress"></div>
+
+<script>
+/* =====================================================================
+   SLIDE PRESENTATION CONTROLLER
+   Arrows / Space / PageUp / PageDown / Home / End, mouse wheel, swipe.
+   The 1920x1080 stage is scaled as a whole to fit any screen.
+   ===================================================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.stage = document.getElementById('deckStage');
+        this.progress = document.getElementById('progress');
+        this.current = 0;
+        this.wheelLock = false;
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupWheelNav();
+        this.setupTouchNav();
+        const fromHash = parseInt(location.hash.replace('#', ''), 10);
+        this.showSlide(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+    }
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * f) / 2;
+            const y = (window.innerHeight - 1080 * f) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (document.body.classList.contains('editing')) return;
+            if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); this.next(); }
+            if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); this.prev(); }
+            if (e.key === 'Home') this.showSlide(0);
+            if (e.key === 'End') this.showSlide(this.slides.length - 1);
+        });
+    }
+    setupWheelNav() {
+        window.addEventListener('wheel', (e) => {
+            if (this.wheelLock || Math.abs(e.deltaY) < 30 || document.body.classList.contains('editing')) return;
+            this.wheelLock = true;
+            e.deltaY > 0 ? this.next() : this.prev();
+            setTimeout(() => { this.wheelLock = false; }, 700);
+        }, { passive: true });
+    }
+    setupTouchNav() {
+        let x0 = null;
+        window.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        window.addEventListener('touchend', (e) => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            if (Math.abs(dx) > 50) dx < 0 ? this.next() : this.prev();
+            x0 = null;
+        });
+    }
+    next() { this.showSlide(this.current + 1); }
+    prev() { this.showSlide(this.current - 1); }
+    showSlide(index) {
+        this.current = Math.max(0, Math.min(index, this.slides.length - 1));
+        this.slides.forEach((s, i) => {
+            const on = i === this.current;
+            s.classList.toggle('active', on);
+            s.classList.remove('visible');
+            if (on) requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('visible')));
+        });
+        this.progress.style.width = `${((this.current + 1) / this.slides.length) * 100}%`;
+        history.replaceState(null, '', `#${this.current + 1}`);
+    }
+}
+window.__deck = new SlidePresentation();
+
+/* =====================================================================
+   INLINE EDITING
+   Hover the top-left corner (or press E) → click any headline or
+   paragraph to edit. Ctrl+S saves your edits in this browser.
+   ===================================================================== */
+const editor = {
+    isActive: false,
+    key: 'civicsense-pitch-edits-v1',
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        document.getElementById('editToggle').textContent = this.isActive ? 'EDITING · CTRL+S TO SAVE' : 'EDIT';
+        document.querySelectorAll('[data-editable]').forEach((el) => { el.contentEditable = this.isActive ? 'true' : 'false'; });
+    },
+    save() {
+        const data = Array.from(document.querySelectorAll('[data-editable]')).map((el) => el.innerHTML);
+        localStorage.setItem(this.key, JSON.stringify(data));
+    },
+    restore() {
+        try {
+            const data = JSON.parse(localStorage.getItem(this.key) || 'null');
+            if (!Array.isArray(data)) return;
+            document.querySelectorAll('[data-editable]').forEach((el, i) => { if (typeof data[i] === 'string') el.innerHTML = data[i]; });
+        } catch { /* ignore broken saves */ }
+    },
+};
+editor.restore();
+const hotzone = document.querySelector('.edit-hotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggleEditMode();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); editor.save(); }
+});
+</script>
+</body>
+</html>
