@@ -121,7 +121,7 @@ export async function runIntake(
   return {
     analysisId,
     available: result.ok,
-    error: result.ok ? null : 'AI assistance is unavailable right now. You can still submit — fill in the details yourself.',
+    error: result.ok ? null : 'AI assistance is unavailable right now. You can still submit and fill in the details yourself.',
     analysis: result.ok ? result.data : null,
     duplicates,
     place,

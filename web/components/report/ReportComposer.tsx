@@ -111,7 +111,7 @@ export function ReportComposer() {
           if (json.place.countryCode && json.place.countryCode !== 'in') setPlaceError('This location is outside India. CivicSense currently covers India only.');
         }
       } catch (err) {
-        setPlaceError((err as Error).message || 'Address lookup failed — type the address yourself.');
+        setPlaceError((err as Error).message || 'Address lookup failed. Type the address yourself.');
       }
     }, 600);
     return () => clearTimeout(t);
@@ -263,7 +263,7 @@ export function ReportComposer() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Could not submit your report.');
       localStorage.removeItem(DRAFT_KEY);
-      toast.success(json.moderationState === 'visible' ? `Report ${json.publicCode} is live` : `Report ${json.publicCode} submitted — waiting for moderator review`);
+      toast.success(json.moderationState === 'visible' ? `Report ${json.publicCode} is live` : `Report ${json.publicCode} submitted and waiting for moderator review`);
       router.push(`/issues/${json.id}?new=1`);
     } catch (err) {
       toast.error(errorMessage(err, 'Could not submit your report.'));
@@ -302,7 +302,7 @@ export function ReportComposer() {
             {(loc || pickOnMap) && (
               <div className="mt-3">
                 <MapPicker lat={loc?.lat ?? INDIA_CENTER.lat} lng={loc?.lng ?? INDIA_CENTER.lng} onChange={onMapChange} />
-                <p className="text-[11px] text-text-muted mt-1.5">
+                <p className="text-[12px] text-text-muted mt-1.5">
                   {loc ? <>Pin at {loc.lat.toFixed(5)}, {loc.lng.toFixed(5)}{loc.accuracyM ? ` · GPS accuracy ±${loc.accuracyM} m` : ''}. Tap the map or drag the pin to adjust.</> : 'Tap the map to drop a pin.'}
                 </p>
               </div>
@@ -341,12 +341,12 @@ export function ReportComposer() {
                       </button>
                     )}
                     {beforeRefine !== null && !refining && (
-                      <span className="ml-auto text-[11px] text-text-muted hidden sm:inline">Rewritten by AI · check it still says what you meant</span>
+                      <span className="ml-auto text-[12px] text-text-muted hidden sm:inline">Rewritten by AI · check it still says what you meant</span>
                     )}
                   </div>
                 </div>
               </Field>
-              <Field group label="Category" error={errors.category} hint="Not sure? Leave it — the assistant will suggest one in the next step.">
+              <Field group label="Category" error={errors.category} hint="Not sure? Leave it. The assistant will suggest one in the next step.">
                 {catsLoading ? <div className="h-20 bg-base-800 rounded animate-pulse" /> : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5" role="radiogroup" aria-label="Category">
                     {categories.map((c) => (
@@ -379,7 +379,7 @@ export function ReportComposer() {
           <section className="card overflow-hidden" aria-live="polite">
             <div className="px-4 py-2.5 border-b border-border-subtle flex items-center gap-2 text-sm font-semibold">
               <Sparkles className="w-4 h-4 text-civic-400" aria-hidden /> Report assistant
-              <span className="ml-auto text-[10px] font-normal text-text-muted">Suggestions only · you decide</span>
+              <span className="ml-auto text-[12px] font-normal text-text-muted">Suggestions only · you decide</span>
             </div>
             <div className="p-4 space-y-3 text-sm">
               {intakeLoading ? (
@@ -391,23 +391,23 @@ export function ReportComposer() {
                   {!a.is_civic_issue && (
                     <p className="flex items-start gap-2 text-amber-700 dark:text-amber-300"><AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden />This may not be a public civic issue. Reports about private disputes are usually not actionable by civic bodies.</p>
                   )}
-                  <Suggestion label="Category" current={chosenCategory?.name ?? '—'} suggested={bySlug(a.category_slug)?.name} confidence={a.category_confidence}
+                  <Suggestion label="Category" current={chosenCategory?.name ?? 'None'} suggested={bySlug(a.category_slug)?.name} confidence={a.category_confidence}
                     applied={a.category_slug === category}
                     onApply={() => { if (a.category_slug) { setCategory(a.category_slug); setSubcategory(a.subcategory_slug ?? ''); setSources((s) => ({ ...s, category: 'ai_accepted' })); } }} />
                   <Suggestion label="Severity" current={SEVERITY_META[severity].label} suggested={SEVERITY_META[a.severity].label} note={a.severity_rationale}
                     applied={a.severity === severity}
                     onApply={() => { setSeverity(a.severity); setUrgency(a.urgency); setSources((s) => ({ ...s, severity: 'ai_accepted' })); }} />
                   {a.suggested_title && (
-                    <Suggestion label="Title" current={title || '—'} suggested={a.suggested_title} applied={a.suggested_title === title}
+                    <Suggestion label="Title" current={title || 'None'} suggested={a.suggested_title} applied={a.suggested_title === title}
                       onApply={() => { setTitle(a.suggested_title); setSources((s) => ({ ...s, title: 'ai_accepted' })); }} />
                   )}
                   {a.image_findings.length > 0 && (
                     <div className="text-xs text-text-secondary">
-                      <div className="font-semibold text-text-muted uppercase tracking-wide text-[10px] mb-1">Seen in your photos</div>
+                      <div className="font-semibold text-text-muted text-[12px] mb-1">Seen in your photos</div>
                       <ul className="list-disc pl-4 space-y-0.5">
                         {a.image_findings.flatMap((f) => f.observations.map((o, i) => <li key={`${f.image_index}-${i}`}>{o}</li>))}
                       </ul>
-                      {a.image_findings.some((f) => f.matches_description === false) && <p className="text-amber-700 dark:text-amber-300 mt-1">A photo may not match the description — double-check before submitting.</p>}
+                      {a.image_findings.some((f) => f.matches_description === false) && <p className="text-amber-700 dark:text-amber-300 mt-1">A photo may not match the description. Check it before submitting.</p>}
                     </div>
                   )}
                   {a.missing_information.length > 0 && (
@@ -425,17 +425,17 @@ export function ReportComposer() {
 
           {visibleDupes.length > 0 && (
             <section className="bg-amber-500/5 border border-amber-500/30 rounded-md p-4">
-              <h2 className="text-sm font-semibold text-amber-700 dark:text-amber-200">This may already be reported nearby</h2>
+              <h2 className="text-[15px] font-semibold text-amber-700 dark:text-amber-200">This may already be reported nearby</h2>
               <p className="text-xs text-text-muted mt-0.5">Supporting an existing report adds weight to it. You can still submit yours if it is a different problem.</p>
               <ul className="mt-3 space-y-2">
                 {visibleDupes.map((d) => (
                   <li key={d.id} className="flex items-start gap-3 card p-2.5">
                     <div className="flex-1 min-w-0">
                       <Link href={`/issues/${d.id}`} target="_blank" className="text-sm font-medium hover:text-civic-300 line-clamp-1">{d.title}</Link>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-muted mt-1">
+                      <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-muted mt-1">
                         <StatusBadge status={d.status} /> <span>{d.distance_m} m away</span> <span>· {Math.round((d.score ?? 0) * 100)}% match</span> <span>· {d.support_count} supporters</span>
                       </div>
-                      {d.ai_rationale && <p className="text-[11px] text-text-muted mt-1 italic">{d.ai_rationale}</p>}
+                      {d.ai_rationale && <p className="text-[12px] text-text-muted mt-1 italic">{d.ai_rationale}</p>}
                     </div>
                     <button type="button" className="btn-outline-sm flex-shrink-0" disabled={supportedDupes.includes(d.id)} onClick={() => supportExisting(d.id)}>
                       {supportedDupes.includes(d.id) ? <><Check className="w-3.5 h-3.5" /> Supported</> : <><ArrowUp className="w-3.5 h-3.5" /> Support</>}
@@ -448,7 +448,7 @@ export function ReportComposer() {
 
           <Section title="Final details">
             <div className="space-y-4">
-              <Field label="Title" htmlFor="title" error={errors.title} hint={sources.title === 'ai_accepted' ? 'Suggested by the assistant — edit freely' : undefined}>
+              <Field label="Title" htmlFor="title" error={errors.title} hint={sources.title === 'ai_accepted' ? 'Suggested by the assistant. Edit it as you like.' : undefined}>
                 <input id="title" className="input" value={title} maxLength={140} onChange={(e) => { setTitle(e.target.value); setSources((s) => ({ ...s, title: s.title === 'user' ? 'user' : 'ai_edited' })); }} placeholder="Short summary, e.g. Deep pothole outside Andheri station east exit" />
               </Field>
               <div className="grid sm:grid-cols-2 gap-3">
@@ -480,8 +480,8 @@ export function ReportComposer() {
             </div>
           </Section>
 
-          <section className="card p-4">
-            <h2 className="text-sm font-semibold flex items-center gap-2"><Building2 className="w-4 h-4 text-text-muted" aria-hidden /> Where this goes</h2>
+          <section className="card p-5">
+            <h2 className="text-[15px] font-semibold flex items-center gap-2"><Building2 className="w-4 h-4 text-text-muted" aria-hidden /> Where this goes</h2>
             {!category ? <p className="text-xs text-text-muted mt-1">Choose a category to see the responsible authority.</p>
               : !preview ? <p className="text-xs text-text-muted mt-1 flex items-center gap-2"><Spinner /> Finding the responsible authority…</p>
                 : !preview.route ? <p className="text-xs text-text-muted mt-1">No civic body is registered for this location yet. Your report will still be public on CivicSense.</p>
@@ -492,14 +492,14 @@ export function ReportComposer() {
                       <p className="text-xs text-text-secondary">
                         {preview.route.channels.some((c) => c.direct)
                           ? 'CivicSense will submit this directly through the authority’s integration.'
-                          : 'This authority has no direct integration. After submitting, CivicSense gives you a ready-to-file complaint and the official channel — then you add the reference number they issue.'}
+                          : 'This authority has no direct integration. After submitting, CivicSense gives you a ready-to-file complaint and the official channel. Then you add the reference number they issue.'}
                       </p>
                     </div>
                   )}
           </section>
 
           <div className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2">
-            <p className="text-[11px] text-text-muted sm:max-w-sm">By submitting you confirm this is a genuine civic issue and the photos are yours to share. Reports are public.</p>
+            <p className="text-[12px] text-text-muted sm:max-w-sm">By submitting you confirm this is a genuine civic issue and the photos are yours to share. Reports are public.</p>
             <button type="button" className="btn-primary" onClick={submit} disabled={submitting || uploading}>
               {submitting ? <><Spinner /> Submitting…</> : 'Submit report'}
             </button>
@@ -512,8 +512,8 @@ export function ReportComposer() {
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="card p-4">
-      <h2 className="text-sm font-semibold">{title}</h2>
+    <section className="card p-5">
+      <h2 className="text-[15px] font-semibold">{title}</h2>
       {hint && <p className="text-xs text-text-muted mt-0.5 mb-3">{hint}</p>}
       {!hint && <div className="h-3" />}
       {children}
@@ -542,13 +542,13 @@ function Suggestion({ label, current, suggested, confidence, note, applied, onAp
   if (!suggested) return null;
   return (
     <div className="flex items-start gap-3">
-      <div className="w-16 flex-shrink-0 text-[10px] uppercase tracking-wide text-text-muted pt-0.5">{label}</div>
+      <div className="w-20 flex-shrink-0 text-[12px] text-text-muted pt-px">{label}</div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm"><span className="text-civic-300">{suggested}</span>{confidence != null && <span className="text-[10px] text-text-muted font-mono ml-1.5">{Math.round(confidence * 100)}%</span>}</p>
+        <p className="text-sm"><span className="text-civic-300">{suggested}</span>{confidence != null && <span className="text-[12px] text-text-muted font-mono ml-1.5">{Math.round(confidence * 100)}%</span>}</p>
         {note && <p className="text-xs text-text-muted">{note}</p>}
-        {!applied && <p className="text-[11px] text-text-muted">Yours: {current}</p>}
+        {!applied && <p className="text-[12px] text-text-muted">Yours: {current}</p>}
       </div>
-      {applied ? <span className="text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1 flex-shrink-0"><Check className="w-3 h-3" /> Applied</span>
+      {applied ? <span className="text-[12px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1 flex-shrink-0"><Check className="w-3 h-3" /> Applied</span>
         : <button type="button" onClick={onApply} className="btn-outline-sm flex-shrink-0">Use</button>}
     </div>
   );

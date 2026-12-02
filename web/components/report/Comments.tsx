@@ -47,7 +47,7 @@ export function Comments({ reportId, onCount }: { reportId: string; onCount?: (n
 
   return (
     <section id="comments" className="scroll-mt-20" aria-label="Discussion">
-      <h2 className="text-sm font-semibold mb-3">Discussion {comments ? <span className="text-text-muted font-normal">({comments.length})</span> : null}</h2>
+      <h2 className="text-[15px] font-semibold mb-3">Discussion {comments ? <span className="text-text-muted font-normal">({comments.length})</span> : null}</h2>
       {user ? <Composer reportId={reportId} onPosted={(c) => setComments((prev) => [...(prev ?? []), c])} /> : <SignInPrompt what="join the discussion" next={`/issues/${reportId}#comments`} />}
       <div className="mt-4 space-y-4">
         {error ? <ErrorState message={error} onRetry={load} />
@@ -75,7 +75,7 @@ function CommentItem({ c, mine, onDelete, onFlag }: { c: Comment; mine: boolean;
       <div className="flex items-center gap-2 text-xs">
         <Avatar name={c.author?.display_name} url={c.author?.avatar_url} size={22} />
         {c.author ? <Link href={`/profile/${c.author.username}`} className="font-semibold text-text-secondary hover:text-civic-300">{c.author.display_name}</Link> : <span>Deleted user</span>}
-        {c.is_official && <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-1.5"><BadgeCheck className="w-3 h-3" aria-hidden /> Official</span>}
+        {c.is_official && <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-1.5"><BadgeCheck className="w-3 h-3" aria-hidden /> Official</span>}
         <span className="text-text-muted">{timeAgo(c.created_at)}{c.edited_at ? ' · edited' : ''}</span>
         <div className="ml-auto flex items-center gap-1">
           {mine ? (
@@ -86,7 +86,7 @@ function CommentItem({ c, mine, onDelete, onFlag }: { c: Comment; mine: boolean;
         </div>
       </div>
       <p className="text-sm text-text-secondary mt-1 whitespace-pre-line break-words">{c.body}</p>
-      {held && <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">Only you and moderators can see this until it is reviewed.</p>}
+      {held && <p className="text-[12px] text-amber-700 dark:text-amber-300 mt-0.5">Only you and moderators can see this until it is reviewed.</p>}
     </article>
   );
 }
@@ -125,6 +125,6 @@ function Composer({ reportId, onPosted, parentId, compact, onDone }: { reportId:
 
 function ReplyBox({ reportId, parentId, onPosted }: { reportId: string; parentId: string; onPosted: (c: Comment) => void }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <button onClick={() => setOpen(true)} className="text-[11px] text-text-muted hover:text-text-primary inline-flex items-center gap-1"><CornerDownRight className="w-3 h-3" /> Reply</button>;
+  if (!open) return <button onClick={() => setOpen(true)} className="text-[12px] text-text-muted hover:text-text-primary inline-flex items-center gap-1"><CornerDownRight className="w-3 h-3" /> Reply</button>;
   return <Composer reportId={reportId} parentId={parentId} compact onPosted={onPosted} onDone={() => setOpen(false)} />;
 }

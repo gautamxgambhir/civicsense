@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { LocateFixed, MapPin, PlusCircle, RotateCcw } from 'lucide-react';
+import { LocateFixed, MapPin, PlusCircle, RotateCcw, Search } from 'lucide-react';
 import { fetchFeed, type FeedTab } from '@/lib/data/client';
 import { cn, errorMessage } from '@/lib/format';
 import { STATUS_FILTERS } from '@/lib/domain/status';
@@ -111,36 +111,42 @@ export function Feed({ defaultTab = 'latest', showSearch, heading, subheading }:
 
   return (
     <div>
-      <div className="mb-4">
-        <h1 className="text-xl font-semibold">{heading}</h1>
-        <p className="text-sm text-text-muted mt-0.5">{subheading}</p>
-      </div>
+      {/* Banner: a sky gradient with the India Gate illustration on the right (.banner-art in globals.css) */}
+      <header className="relative overflow-hidden rounded-lg border border-border-subtle px-5 sm:px-7 py-4 sm:py-5 min-h-[92px] sm:min-h-[102px] flex flex-col justify-center"
+        style={{ backgroundImage: 'linear-gradient(100deg, rgb(var(--sky-a)) 0%, rgb(var(--sky-b)) 100%)' }}>
+        <div aria-hidden className="banner-art absolute inset-y-0 right-0 w-[48%] sm:w-[58%]" />
+        <h1 className="relative text-[24px] sm:text-[28px] leading-tight font-bold">{heading}</h1>
+        <p className="relative mt-1 text-[14px] sm:text-[15px] text-text-secondary max-w-[58%] sm:max-w-[46ch]">{subheading}</p>
+      </header>
 
       {showSearch && (
-        <form className="mb-3" role="search" onSubmit={(e) => { e.preventDefault(); setParam({ q: searchDraft.trim() || null }); }}>
-          <input type="search" className="input" placeholder="Search titles, descriptions, localities…" value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} aria-label="Search reports" />
+        <form className="mt-3 relative" role="search" onSubmit={(e) => { e.preventDefault(); setParam({ q: searchDraft.trim() || null }); }}>
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-text-muted pointer-events-none" aria-hidden />
+          <input type="search" className="input h-10 rounded-full pl-11" placeholder="Search titles, descriptions, localities…" value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} aria-label="Search reports" />
         </form>
       )}
 
-      <div className="flex items-center gap-5 border-b border-border-default overflow-x-auto scrollbar-hide" role="tablist" aria-label="Sort feed">
+      {/* Sort: the active tab is the one filled teal pill */}
+      <div className="flex items-center gap-2 mt-3 -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto scrollbar-hide" role="tablist" aria-label="Sort feed">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setParam({ sort: t.id === defaultTab ? null : t.id })}
-            className={cn('relative whitespace-nowrap pb-2.5 pt-1 text-sm font-medium transition-colors -mb-px border-b-2', tab === t.id ? 'border-civic-400 text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary')}>
+            className={cn('pill px-5', tab === t.id ? 'bg-civic-400 border-civic-400 text-accent-fg font-semibold hover:bg-civic-500' : 'pill-off')}>
             {t.label}
           </button>
         ))}
       </div>
 
-      <div className="flex items-center gap-2 mt-3 mb-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide flex-1 min-w-0 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]">
+      {/* Category filter chips; the selected one is near-black, so it never reads as a second sort tab */}
+      <div className="flex items-center gap-2 mt-2.5 mb-4">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide flex-1 min-w-0 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]">
           <Chip active={!category} onClick={() => setParam({ category: null })}>All</Chip>
           {categories.map((c) => (
             <Chip key={c.slug} active={category === c.slug} onClick={() => setParam({ category: category === c.slug ? null : c.slug })}>
-              <CategoryIcon icon={c.icon} className="w-3.5 h-3.5" /> {c.name}
+              <CategoryIcon icon={c.icon} className="w-[15px] h-[15px]" /> {c.name}
             </Chip>
           ))}
         </div>
-        <Select size="sm" className="!w-[150px] flex-shrink-0" value={status} onChange={(v) => setParam({ status: v || null })}
+        <Select size="sm" className="!w-[140px] flex-shrink-0" value={status} onChange={(v) => setParam({ status: v || null })}
           ariaLabel="Filter by status" options={statusFilterOptions(STATUS_FILTERS)} menuWidth={190} />
       </div>
 
@@ -165,7 +171,7 @@ export function Feed({ defaultTab = 'latest', showSearch, heading, subheading }:
               <span className="text-text-muted mr-1">Within</span>
               {RADII.map((r) => (
                 <button key={r} onClick={() => setParam({ r: r === 5 ? null : String(r) })} aria-pressed={radius === r}
-                  className={cn('px-2 py-0.5 rounded border', radius === r ? 'border-civic-400/50 text-civic-400 bg-civic-400/10' : 'border-border-default text-text-muted hover:text-text-primary')}>
+                  className={cn('pill px-3', radius === r ? 'bg-civic-50 border-civic-400/40 text-civic-300 font-semibold' : 'pill-off')}>
                   {r} km
                 </button>
               ))}
@@ -197,10 +203,10 @@ export function Feed({ defaultTab = 'latest', showSearch, heading, subheading }:
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {items.map((item) => <FeedCard key={item.id} item={item} />)}
-          <div ref={sentinel} className="py-6 text-center text-xs text-text-muted">
-            {loadingMore ? <Spinner className="mx-auto" /> : done ? `That’s everything · ${items.length} report${items.length === 1 ? '' : 's'}` : (
+          <div ref={sentinel} className="py-8 text-center text-[13px] text-text-muted">
+            {loadingMore ? <Spinner className="mx-auto" /> : done ? `You’ve reached the end: ${items.length} report${items.length === 1 ? '' : 's'}` : (
               <button className="btn-ghost-sm" onClick={() => load(items.length)}>Load more</button>
             )}
           </div>
@@ -213,8 +219,7 @@ export function Feed({ defaultTab = 'latest', showSearch, heading, subheading }:
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button onClick={onClick} aria-pressed={active}
-      className={cn('flex-shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-medium border transition-colors',
-        active ? 'bg-text-primary border-text-primary text-base-800' : 'bg-base-800 border-border-default text-text-secondary hover:border-border-strong hover:text-text-primary')}>
+      className={cn('pill px-3 text-[12.5px]', active ? 'bg-[rgb(var(--chip-on-bg))] border-transparent text-[rgb(var(--chip-on-fg))] font-semibold' : 'pill-off')}>
       {children}
     </button>
   );

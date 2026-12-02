@@ -19,7 +19,7 @@ export default function MyReportsPage() {
     <CommunityLayout>
       <div className="flex items-end justify-between mb-3">
         <div>
-          <h1 className="text-lg font-bold">My reports</h1>
+          <h1 className="text-[24px] leading-tight tracking-tight font-bold">My reports</h1>
           <p className="text-xs text-text-muted">Everything you have reported, including anonymous reports and ones under review.</p>
         </div>
         <Link href="/issues/create" className="btn-primary-sm"><PlusCircle className="w-3.5 h-3.5" /> New</Link>

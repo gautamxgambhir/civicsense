@@ -29,7 +29,7 @@ export function FlagDialog({ open, onClose, targetType, targetId }: { open: bool
     setBusy(true);
     try {
       await flagContent({ userId: user.id, targetType, targetId, reason, details });
-      toast.success('Thanks — moderators will review this.');
+      toast.success('Thanks. Moderators will review this.');
       onClose();
     } catch (err) {
       toast.error(errorMessage(err, 'Could not send your flag.'));

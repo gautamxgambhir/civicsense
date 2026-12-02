@@ -91,12 +91,12 @@ export function ImageUploader({ userId, images, onChange, prefix, max = MAX_IMAG
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={img.previewUrl} alt="Selected evidence" className={cn('w-full h-full object-cover', img.status !== 'done' && 'opacity-50')} />
             {(img.status === 'processing' || img.status === 'uploading') && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-[10px] text-white bg-black/40">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-[12px] text-white bg-black/40">
                 <Spinner /> {img.status === 'processing' ? 'Preparing' : 'Uploading'}
               </div>
             )}
             {img.status === 'error' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-1 bg-red-950/70 text-[10px] text-center text-red-700 dark:text-red-200">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-1 bg-red-950/70 text-[12px] text-center text-red-700 dark:text-red-200">
                 {img.error}
                 {img.file && <button type="button" onClick={() => upload(img.localId, img.file!)} className="inline-flex items-center gap-1 underline"><RotateCcw className="w-3 h-3" />Retry</button>}
               </div>

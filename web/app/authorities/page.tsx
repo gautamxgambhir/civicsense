@@ -38,7 +38,7 @@ export default function AuthoritiesPage() {
 
   return (
     <CommunityLayout>
-      <h1 className="text-lg font-bold">Authority registry</h1>
+      <h1 className="text-[24px] leading-tight tracking-tight font-bold">Authority registry</h1>
       <p className="text-xs text-text-muted mt-0.5">Civic bodies CivicSense can route reports to, what they handle, and how reports reach them.</p>
       <div className="mt-3 rounded-md border border-sky-500/25 bg-sky-500/5 p-3 text-xs text-sky-700 dark:text-sky-100 flex gap-2">
         <Info className="w-4 h-4 flex-shrink-0" aria-hidden />
@@ -49,14 +49,14 @@ export default function AuthoritiesPage() {
         <div className="mt-4 space-y-5">
           {groups.map(([state, list]) => (
             <section key={state}>
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-2">{state}</h2>
+              <h2 className="text-[16px] font-semibold text-text-primary mb-2.5 mt-1">{state}</h2>
               <div className="space-y-2">
                 {list.map((a) => (
                   <article key={a.id} className="card p-3">
                     <div className="flex flex-wrap items-start gap-2">
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-sm font-semibold">{a.name} <span className="text-text-muted font-normal">({a.short_name})</span></h3>
-                        <p className="text-[11px] text-text-muted">{LEVEL_LABEL[a.level]}{a.cities.length ? ` · ${a.cities.slice(0, 3).join(', ')}` : ''}</p>
+                        <h3 className="text-[15px] font-semibold">{a.name} <span className="text-text-muted font-normal">({a.short_name})</span></h3>
+                        <p className="text-[13px] text-text-muted">{LEVEL_LABEL[a.level]}{a.cities.length ? ` · ${a.cities.slice(0, 3).join(', ')}` : ''}</p>
                       </div>
                       <div className="flex gap-1.5">
                         {a.website_url && <a href={a.website_url} target="_blank" rel="noopener noreferrer" className="btn-outline-sm"><ExternalLink className="w-3.5 h-3.5" /> Website</a>}
@@ -66,10 +66,10 @@ export default function AuthoritiesPage() {
                     <p className="text-xs text-text-secondary mt-2">{a.jurisdiction_note}</p>
                     <div className="flex flex-wrap gap-1 mt-2">
                       {Array.from(new Set(a.departments.flatMap((d) => d.handles_categories))).map((slug) => (
-                        <span key={slug} className="text-[10px] px-1.5 py-0.5 rounded bg-base-700 text-text-secondary">{bySlug(slug)?.name ?? slug}</span>
+                        <span key={slug} className="text-[12px] px-2.5 py-0.5 rounded-full bg-base-700 text-text-secondary">{bySlug(slug)?.name ?? slug}</span>
                       ))}
                     </div>
-                    {!a.contact_verified_at && <p className="text-[10px] text-text-muted mt-2">Contact details not yet verified by CivicSense staff.</p>}
+                    {!a.contact_verified_at && <p className="text-[12px] text-text-muted mt-2.5">Contact details not yet verified by CivicSense staff.</p>}
                   </article>
                 ))}
               </div>

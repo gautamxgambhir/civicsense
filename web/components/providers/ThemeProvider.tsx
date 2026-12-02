@@ -29,7 +29,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const dark = p === 'dark' || (p === 'system' && systemDark());
     document.documentElement.classList.toggle('dark', dark);
     setResolved(dark ? 'dark' : 'light');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0d1015' : '#f6f7f9');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111820' : '#ffffff');
   }, []);
 
   useEffect(() => {
@@ -72,11 +72,11 @@ export function ThemeToggle({ className }: { className?: string }) {
     <button
       type="button"
       onClick={() => setPref(next)}
-      className={cn('inline-flex items-center justify-center w-8 h-8 rounded-md text-text-muted hover:text-text-primary hover:bg-base-750', className)}
+      className={cn('inline-flex items-center justify-center w-9 h-9 rounded-full text-text-secondary hover:text-text-primary hover:bg-base-750', className)}
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
     >
-      {resolved === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      {resolved === 'dark' ? <Sun className="w-[19px] h-[19px]" /> : <Moon className="w-[19px] h-[19px]" />}
     </button>
   );
 }

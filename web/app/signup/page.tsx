@@ -53,7 +53,7 @@ function SignupForm() {
       <AuthShell title="Check your email" footer={<Link href="/login" className="text-civic-400">Back to sign in</Link>}>
         <div className="flex gap-3 text-sm text-text-secondary">
           <MailCheck className="w-5 h-5 text-civic-400 flex-shrink-0" aria-hidden />
-          <p>We sent a confirmation link to <span className="text-text-primary">{email}</span>. Open it to activate your account. It may take a minute — check spam too.</p>
+          <p>We sent a confirmation link to <span className="text-text-primary">{email}</span>. Open it to activate your account. It may take a minute; check your spam folder too.</p>
         </div>
       </AuthShell>
     );
@@ -78,7 +78,7 @@ function SignupForm() {
         {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
         <button className="btn-primary w-full" disabled={busy || !email || !password}>{busy && <Spinner />} Create account</button>
         <GoogleButton next={next} label="Sign up with Google" />
-        <p className="text-[11px] text-text-muted">By joining you agree to post genuine civic issues and respect others. See our <Link href="/privacy" className="underline">privacy notes</Link>.</p>
+        <p className="text-[12px] text-text-muted">By joining you agree to post genuine civic issues and respect others. See our <Link href="/privacy" className="underline">privacy notes</Link>.</p>
       </form>
     </AuthShell>
   );

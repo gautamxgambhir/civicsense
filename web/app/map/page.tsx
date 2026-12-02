@@ -48,7 +48,7 @@ export default function MapPage() {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end gap-2">
           <div className="mr-auto">
-            <h1 className="text-lg font-bold">Map</h1>
+            <h1 className="text-[24px] leading-tight tracking-tight font-bold">Map</h1>
             <p className="text-xs text-text-muted" aria-live="polite">
               {state.loading ? 'Loading…' : state.error ? state.error : state.count === 0 ? 'No public reports in this area yet.' : `${state.count} report${state.count === 1 ? '' : 's'} in view`}
             </p>
@@ -60,12 +60,12 @@ export default function MapPage() {
           <button className="btn-outline-sm" onClick={area.locate} disabled={area.status === 'locating'}>{area.status === 'locating' ? <Spinner /> : <LocateFixed className="w-3.5 h-3.5" />} Near me</button>
         </div>
         <div className="sm:max-w-sm"><PlaceSearch placeholder="Jump to a place" onPick={(p) => setFly({ lat: p.latitude, lng: p.longitude, zoom: 15, nonce: Date.now() })} /></div>
-        {area.status === 'denied' && <p className="text-xs text-amber-700 dark:text-amber-300">Location permission is off — search for a place instead.</p>}
+        {area.status === 'denied' && <p className="text-xs text-amber-700 dark:text-amber-300">Location permission is off. Search for a place instead.</p>}
 
         <div className="relative h-[calc(100vh-15rem)] min-h-[420px] rounded-md overflow-hidden border border-border-default">
           {center && <ReportsMap category={category} status={status} center={center} flyTarget={fly} selectedId={selected?.id ?? null} onSelect={setSelected} onState={onState} />}
-          {state.loading && <div className="absolute top-2 right-2 z-[500] bg-base-900/90 rounded px-2 py-1 text-[11px] flex items-center gap-1.5"><Spinner className="w-3 h-3" /> Updating</div>}
-          <div className="absolute bottom-2 left-2 z-[500] bg-base-900/90 rounded px-2.5 py-1.5 text-[10px] text-text-secondary flex gap-3" aria-label="Legend">
+          {state.loading && <div className="absolute top-2 right-2 z-[500] bg-base-900/90 rounded px-2 py-1 text-[12px] flex items-center gap-1.5"><Spinner className="w-3 h-3" /> Updating</div>}
+          <div className="absolute bottom-2 left-2 z-[500] bg-base-900/90 rounded px-2.5 py-1.5 text-[12px] text-text-secondary flex gap-3" aria-label="Legend">
             {[['Open', '#60A5FA'], ['In progress', '#FBBF24'], ['Resolved', '#34D399'], ['Closed', '#6B7280']].map(([l, c]) => (
               <span key={l} className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: c }} />{l}</span>
             ))}
@@ -86,7 +86,7 @@ export default function MapPage() {
             </div>
           )}
         </div>
-        <p className="text-[11px] text-text-muted">Pins show the reported location of public civic issues. Reporter locations are never shown.</p>
+        <p className="text-[12px] text-text-muted">Pins show the reported location of public civic issues. Reporter locations are never shown.</p>
       </div>
     </CommunityLayout>
   );

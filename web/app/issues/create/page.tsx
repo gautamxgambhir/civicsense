@@ -13,7 +13,7 @@ export default async function CreateReportPage() {
   return (
     <CommunityLayout>
       <div className="mb-4">
-        <h1 className="text-lg font-bold">Report a civic issue</h1>
+        <h1 className="text-[24px] leading-tight tracking-tight font-bold">Report a civic issue</h1>
         <p className="text-xs text-text-muted mt-0.5">Takes about two minutes. CivicSense routes it to the responsible authority and tracks it publicly.</p>
       </div>
       <ReportComposer />

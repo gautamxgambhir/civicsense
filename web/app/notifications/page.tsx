@@ -63,7 +63,7 @@ export default function NotificationsPage() {
     <CommunityLayout>
       <div className="flex items-end justify-between mb-3">
         <div>
-          <h1 className="text-lg font-bold">Notifications</h1>
+          <h1 className="text-[24px] leading-tight tracking-tight font-bold">Notifications</h1>
           <p className="text-xs text-text-muted">Updates on your reports and the reports you follow.</p>
         </div>
         {unread > 0 && <button className="btn-outline-sm" onClick={markAll}><CheckCheck className="w-3.5 h-3.5" /> Mark all read</button>}
@@ -85,7 +85,7 @@ export default function NotificationsPage() {
                     <p className={cn('text-sm', !n.read_at && 'font-semibold')}>{n.title}</p>
                     {n.body && <p className="text-xs text-text-muted line-clamp-2 mt-0.5">{n.body}</p>}
                   </div>
-                  <span className="text-[11px] text-text-muted flex-shrink-0">{timeAgo(n.created_at)}</span>
+                  <span className="text-[12px] text-text-muted flex-shrink-0">{timeAgo(n.created_at)}</span>
                   {!n.read_at && <span className="w-2 h-2 rounded-full bg-civic-400 mt-1.5 flex-shrink-0" aria-label="Unread" />}
                 </div>
               );

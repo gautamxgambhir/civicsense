@@ -17,7 +17,7 @@ export function decideModeration(signal: ModerationSignal | null | undefined): {
   if (signal.confidence >= holdAt[signal.verdict]) {
     return {
       state: 'pending_review',
-      reason: `Held for moderator review (automated check: ${signal.verdict}${signal.reason ? ` — ${signal.reason}` : ''})`,
+      reason: `Held for moderator review (automated check: ${signal.verdict}${signal.reason ? `: ${signal.reason}` : ''})`,
     };
   }
   return { state: 'visible', reason: null };

@@ -16,7 +16,7 @@ const POINTS: [string, string][] = [
 export default function PrivacyPage() {
   return (
     <CommunityLayout>
-      <h1 className="text-xl font-bold">Privacy notes</h1>
+      <h1 className="text-[26px] leading-tight tracking-tight font-bold">Privacy notes</h1>
       <p className="text-sm text-text-muted mt-1">Plain-language summary of what CivicSense does with your information.</p>
       <dl className="mt-5 space-y-4">
         {POINTS.map(([t, d]) => (

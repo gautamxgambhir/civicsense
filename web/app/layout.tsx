@@ -7,18 +7,19 @@ import { ThemeProvider, THEME_INIT_SCRIPT } from '@/components/providers/ThemePr
 import { APP_URL } from '@/lib/env';
 import '@/styles/globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+// Inter with its optical-size axis: large headings get the tighter display cut automatically.
+const inter = Inter({ subsets: ['latin'], axes: ['opsz'], variable: '--font-inter', display: 'swap' });
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   // Light is the default theme; ThemeProvider updates this tag when the user picks dark.
-  themeColor: '#f6f7f9',
+  themeColor: '#ffffff',
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
-  title: { default: 'CivicSense — report and track civic issues in India', template: '%s · CivicSense' },
+  title: { default: 'CivicSense: report and track civic issues in India', template: '%s · CivicSense' },
   description: 'Report potholes, garbage, water leaks, broken streetlights and more. CivicSense routes each report to the responsible civic body and tracks it until it is fixed.',
   openGraph: { type: 'website', locale: 'en_IN', siteName: 'CivicSense' },
 };
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             duration: 3500,
             style: {
               background: 'rgb(var(--base-800))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--border-default))',
-              borderRadius: '0.5rem', fontSize: '0.875rem', boxShadow: 'var(--shadow-pop)',
+              borderRadius: '9999px', fontSize: '0.875rem', boxShadow: 'var(--shadow-pop)', padding: '8px 16px',
             },
             error: { duration: 5000 },
           }}

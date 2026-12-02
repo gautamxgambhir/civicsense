@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'How CivicSense works' };
 const STEPS = [
   ['Report', 'Add photos, pin the exact location and describe the problem. Photos are stripped of hidden location data on your device before upload.'],
   ['Structure', 'An AI assistant suggests a category, severity and a clear title, flags missing details such as a landmark, and checks for similar reports nearby. You accept or ignore each suggestion; nothing is invented on your behalf.'],
-  ['Route', 'CivicSense matches the location and category against its registry of civic bodies — municipal corporations, water boards, traffic police, national bodies — and picks the responsible department.'],
+  ['Route', 'CivicSense matches the location and category against its registry of civic bodies (municipal corporations, water boards, traffic police and national bodies) and picks the responsible department.'],
   ['Hand off', 'Where an authority offers a direct integration, CivicSense submits through it. Where it does not (most Indian bodies today), CivicSense prepares the complaint and links the official channel; you file it and record the reference number.'],
   ['Track', 'The reporter records the reference number and any update the official channel gives them (labelled as reported by the citizen). Direct integrations sync status automatically. Overdue reports can be escalated to CPGRAMS. Everyone following the report is notified.'],
   ['Verify', 'When marked resolved, the reporter confirms or disputes the fix. Disputes reopen the report.'],
@@ -23,8 +23,8 @@ export default function AboutPage() {
     <CommunityLayout>
       <article className="space-y-6 text-sm text-text-secondary leading-relaxed">
         <header>
-          <h1 className="text-xl font-bold text-text-primary">How CivicSense works</h1>
-          <p className="mt-1">A public record of civic problems — and of what happens to them.</p>
+          <h1 className="text-[26px] leading-tight tracking-tight font-bold text-text-primary">How CivicSense works</h1>
+          <p className="mt-1">A public record of civic problems, and of what happens to them.</p>
         </header>
         <ol className="space-y-3">
           {STEPS.map(([t, d], i) => (
@@ -32,7 +32,7 @@ export default function AboutPage() {
           ))}
         </ol>
         <section>
-          <h2 className="text-base font-semibold text-text-primary mb-2">What the authority labels mean</h2>
+          <h2 className="text-[16px] font-semibold text-text-primary mb-2">What the authority labels mean</h2>
           <p className="mb-3">CivicSense never says a report reached an authority unless an integration or the authority itself confirmed it.</p>
           <dl className="space-y-2">
             {states.map((s) => (
@@ -43,7 +43,7 @@ export default function AboutPage() {
           </dl>
         </section>
         <section>
-          <h2 className="text-base font-semibold text-text-primary mb-2">Report statuses</h2>
+          <h2 className="text-[16px] font-semibold text-text-primary mb-2">Report statuses</h2>
           <dl className="space-y-2">
             {statuses.map((s) => (
               <div key={s} className="grid sm:grid-cols-[220px_1fr] gap-1"><dt className="font-medium text-text-primary">{STATUS_META[s].label}</dt><dd className="text-xs">{STATUS_META[s].explain}</dd></div>

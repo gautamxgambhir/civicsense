@@ -21,7 +21,7 @@ export const SUBMISSION_META: Record<SubmissionState, SubmissionMeta> = {
   },
   awaiting_user_submission: {
     label: 'Awaiting your submission',
-    explain: 'This authority has no direct integration. CivicSense prepared the complaint — file it on the official channel, then add the reference number here.',
+    explain: 'This authority has no direct integration. CivicSense prepared the complaint. File it on the official channel, then add the reference number here.',
     tone: 'action', confirmed: false,
   },
   redirected: {
@@ -68,7 +68,7 @@ export const SUBMISSION_META: Record<SubmissionState, SubmissionMeta> = {
 
 export const SUBMISSION_TONE_CLASS: Record<SubmissionMeta['tone'], string> = {
   neutral: 'text-text-secondary bg-base-700 border-border-default',
-  action: 'text-amber-700 dark:text-amber-300 bg-amber-500/10 border-amber-500/30',
+  action: 'text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30',
   pending: 'text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/30',
   success: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/30',
   warning: 'text-orange-700 dark:text-orange-300 bg-orange-500/10 border-orange-500/30',

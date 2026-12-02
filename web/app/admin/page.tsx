@@ -12,7 +12,7 @@ export default async function AdminPage() {
     return (
       <CommunityLayout>
         <div className="py-12 text-center">
-          <h1 className="text-lg font-bold">Not available</h1>
+          <h1 className="text-[24px] leading-tight tracking-tight font-bold">Not available</h1>
           <p className="text-sm text-text-muted mt-2">This area is for CivicSense moderators and administrators.</p>
         </div>
       </CommunityLayout>

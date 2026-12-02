@@ -87,14 +87,14 @@ export function EvidenceImage({ path, blurDataUrl, alt, count = 1, className, as
           ) : failed ? (
             <>
               <ImageOff className="w-5 h-5 text-white/80" aria-hidden />
-              <span className="text-xs text-white/90">Photo unavailable — tap to retry</span>
+              <span className="text-xs text-white/90">Photo unavailable. Tap to try again.</span>
             </>
           ) : (
             <>
               <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-sm border border-white/15 text-xs font-medium">
                 <Eye className="w-3.5 h-3.5" aria-hidden /> Tap to view photo
               </span>
-              <span className="text-[11px] text-white/80">Evidence is blurred until you choose to see it</span>
+              <span className="text-[12px] text-white/80">Evidence is blurred until you choose to see it</span>
             </>
           )}
         </button>
@@ -112,7 +112,7 @@ export function EvidenceImage({ path, blurDataUrl, alt, count = 1, className, as
       )}
 
       {count > 1 && (
-        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/60 border border-white/15 text-white/90 pointer-events-none">
+        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md bg-black/60 border border-white/15 text-white/90 pointer-events-none">
           <Images className="w-3 h-3" aria-hidden /> {count} photos
         </span>
       )}

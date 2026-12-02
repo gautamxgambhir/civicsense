@@ -117,7 +117,7 @@ export default function ReportsMap({ category, status, center, flyTarget, select
           <ClusterMarker key={`c-${i}-${r.latitude}`} row={r} />
         ) : (
           <Marker key={r.id ?? i} position={[r.latitude, r.longitude]} icon={pointIcon(r.status, r.id === selectedId)}
-            eventHandlers={{ click: () => onSelect(r) }} title={r.title ?? undefined} alt={`${r.title} — ${r.status ? STATUS_META[r.status].label : ''}`} keyboard />
+            eventHandlers={{ click: () => onSelect(r) }} title={r.title ?? undefined} alt={`${r.title}${r.status ? `, ${STATUS_META[r.status].label}` : ''}`} keyboard />
         )
       )}
     </MapContainer>

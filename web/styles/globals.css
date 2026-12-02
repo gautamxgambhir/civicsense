@@ -3,81 +3,100 @@
 @tailwind utilities;
 
 /* =========================================================================
-   Theme tokens. RGB triplets so Tailwind can apply alpha (bg-base-800/60).
-   Light is the default; `.dark` on <html> switches. Set before first paint
-   by the inline script in app/layout.tsx.
+   Theme tokens: the one source of truth for every page. RGB triplets so
+   Tailwind can apply alpha (bg-base-800/60). Light is the default; `.dark`
+   on <html> switches, set before first paint by the script in app/layout.tsx.
+
+   Light values are sampled from the reference design: white bars and cards
+   on a cool pale-grey page, one deep-teal action colour, a mint tint for
+   selected things and a near-black teal for the active filter chip.
    ========================================================================= */
 :root {
-  --base-950: 228 231 236;
-  --base-900: 246 247 249;   /* page */
-  --base-850: 249 250 251;
-  --base-800: 255 255 255;   /* cards */
-  --base-750: 243 244 246;   /* hover */
-  --base-700: 238 240 243;   /* inputs, raised */
-  --base-600: 227 230 235;
-  --base-500: 213 217 224;
-  --base-400: 195 200 209;
+  --base-950: 225 232 238;
+  --base-900: 243 247 250;   /* page */
+  --base-850: 248 250 252;
+  --base-800: 255 255 255;   /* top bar, sidebar, cards */
+  --base-750: 241 245 248;   /* hover */
+  --base-700: 237 241 246;   /* search field, inputs, avatar */
+  --base-600: 225 231 238;
+  --base-500: 208 216 225;
+  --base-400: 186 196 207;
 
-  --border-subtle: 236 238 242;
-  --border-default: 223 227 233;
-  --border-strong: 196 202 211;
+  --border-subtle: 236 241 245;
+  --border-default: 226 232 239;
+  --border-strong: 198 207 217;
 
   --text-primary: 17 24 39;
-  --text-secondary: 55 65 81;
-  --text-muted: 99 107 122;
-  --text-disabled: 156 163 175;
+  --text-secondary: 71 85 105;
+  --text-muted: 94 106 126;
+  --text-disabled: 150 162 178;
 
-  --civic-50: 240 253 250;
-  --civic-100: 204 251 241;
-  --civic-200: 153 246 228;
-  --civic-300: 15 100 94;    /* hover / emphasis text */
-  --civic-400: 13 116 107;   /* primary (AA on tinted backgrounds) */
-  --civic-500: 15 118 110;
-  --civic-600: 17 94 89;
-  --civic-700: 17 94 89;
-  --civic-800: 19 78 74;
-  --civic-900: 19 78 74;
+  --civic-50: 229 245 243;   /* mint: active nav, icon wells, rank badges */
+  --civic-100: 204 235 231;
+  --civic-200: 153 209 202;
+  --civic-300: 11 89 84;     /* hover / emphasis text */
+  --civic-400: 15 107 101;   /* primary action: buttons, active tab, links */
+  --civic-500: 11 90 85;     /* primary hover */
+  --civic-600: 9 76 72;
+  --civic-700: 8 62 59;
+  --civic-800: 7 50 48;
+  --civic-900: 6 40 38;
   --accent-fg: 255 255 255;
 
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.04);
-  --shadow-pop: 0 12px 32px -8px rgba(16, 24, 40, 0.18), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --chip-on-bg: 9 55 53;     /* the selected filter chip: near-black teal */
+  --chip-on-fg: 255 255 255;
+
+  /* Feed banner sky (left edge -> right edge) */
+  --sky-a: 228 236 248;
+  --sky-b: 214 231 245;
+
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
+  --shadow-pop: 0 16px 36px -12px rgba(16, 24, 40, 0.20), 0 4px 10px -4px rgba(16, 24, 40, 0.08);
   color-scheme: light;
 }
 
+/* Dark is its own palette, not an inversion: navy-black surfaces that keep the
+   light theme's cool cast, and a brighter teal so the accent still reads. */
 .dark {
-  --base-950: 9 11 14;
-  --base-900: 13 16 21;      /* page */
-  --base-850: 17 21 27;
-  --base-800: 21 26 33;      /* cards */
-  --base-750: 26 32 41;
-  --base-700: 31 37 47;
-  --base-600: 42 49 60;
-  --base-500: 53 61 74;
-  --base-400: 69 80 97;
+  --base-950: 6 10 14;
+  --base-900: 10 15 20;      /* page */
+  --base-850: 14 20 27;
+  --base-800: 17 24 32;      /* bars, cards */
+  --base-750: 23 31 41;
+  --base-700: 28 37 48;
+  --base-600: 38 49 62;
+  --base-500: 52 64 79;
+  --base-400: 71 85 102;
 
-  --border-subtle: 31 37 46;
-  --border-default: 39 46 57;
-  --border-strong: 55 64 77;
+  --border-subtle: 27 36 47;
+  --border-default: 35 46 59;
+  --border-strong: 54 67 83;
 
-  --text-primary: 231 235 241;
-  --text-secondary: 178 187 202;
-  --text-muted: 136 147 165;
-  --text-disabled: 89 99 117;
+  --text-primary: 230 237 243;
+  --text-secondary: 178 190 204;
+  --text-muted: 136 151 169;
+  --text-disabled: 88 102 119;
 
-  --civic-50: 4 33 29;
-  --civic-100: 9 52 46;
-  --civic-200: 17 94 89;
-  --civic-300: 110 220 205;
-  --civic-400: 56 200 182;
-  --civic-500: 34 170 155;
-  --civic-600: 20 140 128;
+  --civic-50: 10 42 40;
+  --civic-100: 13 58 55;
+  --civic-200: 18 94 88;
+  --civic-300: 125 222 207;
+  --civic-400: 62 201 182;
+  --civic-500: 40 174 157;
+  --civic-600: 24 142 128;
   --civic-700: 17 110 101;
   --civic-800: 19 78 74;
   --civic-900: 19 60 57;
-  --accent-fg: 3 30 27;
+  --accent-fg: 4 30 27;
+
+  --chip-on-bg: 230 237 243;
+  --chip-on-fg: 10 15 20;
+
+  --sky-a: 19 30 44;
+  --sky-b: 15 26 38;
 
   --shadow-card: 0 0 0 0 transparent;
-  --shadow-pop: 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 18px 44px -10px rgba(0, 0, 0, 0.65);
   color-scheme: dark;
 }
 
@@ -86,12 +105,14 @@
   html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
   body {
     @apply bg-base-900 text-text-primary text-[14px] leading-6;
-    font-feature-settings: 'cv11', 'ss01', 'tnum' 0;
+    font-feature-settings: 'cv11', 'ss01';
+    font-optical-sizing: auto;
     transition: background-color 0.2s ease;
   }
-  h1, h2, h3, h4 { @apply text-text-primary tracking-tight; }
+  h1, h2, h3, h4 { @apply text-text-primary; }
+  h1 { @apply tracking-tight; }
   :focus-visible { @apply outline-none ring-2 ring-civic-400/70 ring-offset-2 ring-offset-base-900; }
-  ::selection { background: rgb(var(--civic-400) / 0.25); }
+  ::selection { background: rgb(var(--civic-400) / 0.2); }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgb(var(--base-500)); border-radius: 8px; border: 3px solid rgb(var(--base-900)); }
@@ -104,35 +125,67 @@
   .card { @apply bg-base-800 border border-border-default rounded-lg shadow-card; }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 select-none
+    @apply inline-flex items-center justify-center gap-2 font-semibold rounded-full transition-colors duration-150 select-none
            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-civic-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-base-900
-           disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap;
+           active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0 whitespace-nowrap;
   }
-  .btn-sm { @apply btn h-8 px-3 text-[13px] rounded-md; }
-  .btn-md { @apply btn h-9 px-4 text-sm rounded-md; }
+  .btn-sm { @apply btn h-8 px-3.5 text-[13px]; }
+  .btn-md { @apply btn h-9 px-4 text-[14px]; }
 
-  .btn-primary { @apply btn-md bg-civic-400 text-accent-fg hover:bg-civic-500 shadow-card; }
-  .btn-primary-sm { @apply btn-sm bg-civic-400 text-accent-fg hover:bg-civic-500 shadow-card; }
-  .btn-ghost { @apply btn-md text-text-secondary hover:text-text-primary hover:bg-base-750; }
-  .btn-ghost-sm { @apply btn-sm text-text-secondary hover:text-text-primary hover:bg-base-750; }
+  .btn-primary { @apply btn-md bg-civic-400 text-accent-fg hover:bg-civic-500; }
+  .btn-primary-sm { @apply btn-sm bg-civic-400 text-accent-fg hover:bg-civic-500; }
+  .btn-ghost { @apply btn-md font-medium text-text-primary hover:bg-base-750; }
+  .btn-ghost-sm { @apply btn-sm font-medium text-text-primary hover:bg-base-750; }
   .btn-outline { @apply btn-md bg-base-800 border border-border-default text-text-primary hover:bg-base-750 hover:border-border-strong; }
   .btn-outline-sm { @apply btn-sm bg-base-800 border border-border-default text-text-primary hover:bg-base-750 hover:border-border-strong; }
 
+  /* A row of options you choose between (sort tabs, filter chips): 32px pills */
+  .pill {
+    @apply inline-flex flex-shrink-0 items-center justify-center gap-1.5 h-8 px-4 rounded-full border text-[13px] font-medium whitespace-nowrap transition-colors duration-150
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-civic-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-base-900;
+  }
+  .pill-off { @apply bg-base-800 border-border-default text-text-primary hover:border-border-strong hover:bg-base-750; }
+
   .input {
-    @apply w-full h-9 px-3 bg-base-800 border border-border-default rounded-md text-sm text-text-primary
+    @apply w-full h-10 px-3.5 bg-base-800 border border-border-default rounded-md text-sm text-text-primary
            placeholder:text-text-disabled transition-colors duration-150
-           hover:border-border-strong focus:outline-none focus:border-civic-400 focus:ring-2 focus:ring-civic-400/20
+           hover:border-border-strong focus:outline-none focus:border-civic-400 focus:ring-4 focus:ring-civic-400/15
            disabled:opacity-50;
   }
-  .textarea { @apply input h-auto py-2 resize-y min-h-[72px] leading-relaxed; }
-  .select {
-    @apply input pr-8 appearance-none cursor-pointer bg-no-repeat;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888f9e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 0.65rem center;
+  .textarea { @apply input h-auto py-2.5 resize-y min-h-[88px] leading-relaxed; }
+
+  /* Keyboard shortcut hint inside the search field */
+  .kbd { @apply inline-flex items-center gap-1 h-6 px-1.5 rounded-md bg-base-600/70 text-[11px] font-medium text-text-muted; }
+
+  /* Illustration slots (public/brand). Each draws nothing until its file exists. */
+  .banner-art {
+    background: url(/brand/banner-india-gate.webp) right center / cover no-repeat;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 45%);
   }
+  .dark .banner-art {
+    background-image: url(/brand/banner-india-gate-dusk.webp), url(/brand/banner-india-gate.webp);
+    opacity: 0.8;
+  }
+  /* The skyline file is an alpha mask, so it takes the theme's teal in light and dark mode. */
+  .sidebar-skyline {
+    background: rgb(var(--civic-400) / 0.34);
+    -webkit-mask: url(/brand/sidebar-skyline.png) center bottom / 100% auto no-repeat;
+    mask: url(/brand/sidebar-skyline.png) center bottom / 100% auto no-repeat;
+  }
+  .dark .sidebar-skyline { background: rgb(var(--civic-400) / 0.22); }
 
   .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
   .scrollbar-hide::-webkit-scrollbar { display: none; }
+}
+
+@layer utilities {
+  /* Category colours are bright (built for dark mode). On light surfaces the ink is
+     mixed darker so a yellow or lime icon still reads; the tint keeps the true hue. Set --cat. */
+  .cat-ink { color: color-mix(in srgb, var(--cat) 58%, black); }
+  .dark .cat-ink { color: var(--cat); }
+  .cat-tile { background: color-mix(in srgb, var(--cat) 15%, transparent); }
+  .dark .cat-tile { background: color-mix(in srgb, var(--cat) 16%, transparent); }
 }
 
 /* Leaflet: theme-aware chrome, darkened OSM tiles in dark mode only */

@@ -32,7 +32,7 @@ export function ReportRow({ r }: { r: ReportRowData }) {
         <CategoryIcon icon={c?.icon} color={c?.color} className="mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium group-hover:text-civic-300 line-clamp-1">{r.title}</p>
-          <p className="text-[11px] text-text-muted mt-0.5 flex flex-wrap items-center gap-x-2">
+          <p className="text-[12px] text-text-muted mt-0.5 flex flex-wrap items-center gap-x-2">
             <span className="font-mono">{r.public_code}</span>
             <span>{placeLabel(r)}</span>
             <span>{timeAgo(r.created_at)}</span>

@@ -124,7 +124,8 @@ export function Select<V extends string>({
     }
   }
 
-  const h = size === 'sm' ? 'h-8 text-[13px]' : 'h-9 text-sm';
+  // Small selects are filters and sit beside pill chips, so they are pills too; form selects match inputs.
+  const h = size === 'sm' ? 'h-9 text-[14px] rounded-full pl-4 pr-3 font-medium' : 'h-10 text-sm rounded-md pl-3.5 pr-3';
 
   return (
     <div ref={rootRef} className={cn('relative inline-block w-full', className)} onKeyDown={onKeyDown}>
@@ -140,7 +141,7 @@ export function Select<V extends string>({
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         onClick={() => (open ? close() : openList())}
         className={cn(
-          'w-full flex items-center gap-2 pl-3 pr-2.5 rounded-md border bg-base-800 text-left text-text-primary transition-colors',
+          'w-full flex items-center gap-2 border bg-base-800 text-left text-text-primary transition-colors',
           'border-border-default hover:border-border-strong focus:outline-none focus-visible:border-civic-400 focus-visible:ring-2 focus-visible:ring-civic-400/20',
           open && 'border-civic-400 ring-2 ring-civic-400/20',
           'disabled:opacity-50 disabled:cursor-not-allowed',
@@ -162,7 +163,7 @@ export function Select<V extends string>({
           style={{ minWidth: '100%', width: menuWidth }}
           className={cn(
             // above Leaflet's panes and controls (up to z 1000)
-            'absolute z-[1100] left-0 max-h-[300px] overflow-auto py-1 rounded-lg border border-border-default bg-base-800 shadow-pop',
+            'absolute z-[1100] left-0 max-h-[320px] overflow-auto p-1.5 rounded-lg border border-border-default bg-base-800 shadow-pop',
             dropUp ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
           )}
         >
@@ -179,7 +180,7 @@ export function Select<V extends string>({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(i)}
                 className={cn(
-                  'mx-1 flex items-center gap-2 px-2.5 h-9 rounded-md cursor-pointer select-none text-sm whitespace-nowrap',
+                  'flex items-center gap-2.5 px-3 h-10 rounded-md cursor-pointer select-none text-sm whitespace-nowrap',
                   i === active ? 'bg-base-750 text-text-primary' : 'text-text-secondary',
                   isSelected && 'font-medium text-text-primary',
                 )}

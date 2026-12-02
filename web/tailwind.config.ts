@@ -26,7 +26,9 @@ const config: Config = {
         sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
-      borderRadius: { sm: '0.25rem', DEFAULT: '0.375rem', md: '0.5rem', lg: '0.625rem', xl: '0.875rem' },
+      // Radius by hierarchy (measured from the reference): controls 10px, thumbnails 8px,
+      // cards and panels 14px, dialogs 18px; anything you press in a row of options is a pill.
+      borderRadius: { sm: '0.375rem', DEFAULT: '0.5rem', md: '0.625rem', lg: '0.875rem', xl: '1.125rem', '2xl': '1.25rem' },
       boxShadow: {
         card: 'var(--shadow-card)',
         pop: 'var(--shadow-pop)',

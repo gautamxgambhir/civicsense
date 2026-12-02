@@ -8,7 +8,7 @@ import { cn, formatDistance, placeLabel, timeAgo } from '@/lib/format';
 import { useCategories } from '@/components/providers/CategoriesProvider';
 import { Avatar, SeverityTag, StatusBadge, SubmissionBadge } from '@/components/ui/primitives';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
-import { EvidenceImage } from './EvidenceImage';
+import { PreviewThumb } from './PreviewThumb';
 import { useInteraction } from './useInteraction';
 import { FlagDialog } from './FlagDialog';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -18,7 +18,7 @@ export async function shareReport(id: string, title: string) {
   const url = `${window.location.origin}/issues/${id}`;
   try {
     if (navigator.share) {
-      await navigator.share({ title, text: `${title} — on CivicSense`, url });
+      await navigator.share({ title, text: `${title}, on CivicSense`, url });
       return;
     }
     await navigator.clipboard.writeText(url);
@@ -29,12 +29,18 @@ export async function shareReport(id: string, title: string) {
 }
 
 function ActionButton({ children, onClick, active, label, href }: { children: React.ReactNode; onClick?: () => void; active?: boolean; label?: string; href?: string }) {
-  const cls = cn('inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[13px] font-medium transition-colors',
-    active ? 'text-civic-400 bg-civic-400/10' : 'text-text-muted hover:text-text-primary hover:bg-base-750');
+  const cls = cn('inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[13px] font-medium transition-colors',
+    active ? 'text-civic-400 bg-civic-50' : 'text-text-secondary hover:text-text-primary hover:bg-base-750');
   if (href) return <Link href={href} className={cls} aria-label={label}>{children}</Link>;
   return <button type="button" onClick={onClick} className={cls} aria-pressed={active} aria-label={label}>{children}</button>;
 }
 
+/**
+ * One report in the feed. Layout follows the reference: a support column on the left,
+ * then who and when with the status pill, the title, two or three lines of the report,
+ * its facts, and the actions. A photo shows as a small blurred preview beside the title;
+ * the report page is where it can be revealed.
+ */
 function FeedCardInner({ item }: { item: FeedItem }) {
   const { bySlug } = useCategories();
   const { user } = useAuth();
@@ -50,77 +56,85 @@ function FeedCardInner({ item }: { item: FeedItem }) {
   useEffect(() => {
     if (!menu) return;
     const close = (e: MouseEvent) => menuRef.current && !menuRef.current.contains(e.target as Node) && setMenu(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [menu]);
 
-  const supportLabel = `${support.on ? 'Remove support' : 'Support this issue'}, ${support.count} supporters`;
+  const supportLabel = `${support.on ? 'Remove your support' : 'Support this report'}, ${support.count} ${support.count === 1 ? 'supporter' : 'supporters'}`;
 
   return (
-    <article className="card overflow-hidden transition-[border-color,box-shadow] hover:border-border-strong" aria-labelledby={`t-${item.id}`}>
+    <article className="card overflow-hidden transition-colors hover:border-border-strong" aria-labelledby={`t-${item.id}`}>
       <div className="flex">
-        {/* Vote rail */}
-        <div className="hidden sm:flex flex-col items-center pt-4 w-14 flex-shrink-0 border-r border-border-subtle">
+        {/* Support column */}
+        <div className="hidden sm:flex flex-col items-center w-[68px] flex-shrink-0 border-r border-border-subtle pt-3">
           <button onClick={support.toggle} disabled={support.busy} aria-pressed={support.on} aria-label={supportLabel}
-            className={cn('w-9 h-9 rounded-md flex items-center justify-center transition-colors', support.on ? 'text-civic-400 bg-civic-400/10' : 'text-text-muted hover:text-civic-400 hover:bg-base-750')}>
-            <ArrowBigUp className={cn('w-6 h-6', support.on && 'fill-current')} strokeWidth={1.75} />
+            className={cn('w-9 h-9 rounded-full flex items-center justify-center text-civic-400 transition-colors disabled:opacity-60', support.on ? 'bg-civic-50' : 'hover:bg-civic-50')}>
+            <ArrowBigUp className={cn('w-[22px] h-[22px]', support.on && 'fill-current')} strokeWidth={1.9} />
           </button>
-          <span className={cn('text-sm font-semibold tabular-nums mt-0.5', support.on ? 'text-civic-400' : 'text-text-secondary')}>{support.count}</span>
+          <span className={cn('text-[16px] font-bold tabular-nums leading-none mt-1', support.on ? 'text-civic-400' : 'text-text-primary')}>{support.count}</span>
         </div>
 
-        <div className="flex-1 min-w-0 px-4 sm:px-5 pt-4">
-          {/* Meta */}
+        <div className="flex-1 min-w-0 px-4 sm:px-5 pt-3 pb-1.5">
+          {/* Who and when, with the status pinned right */}
           <div className="flex items-center gap-2 text-[13px] text-text-muted min-w-0">
             {item.reporter_username ? (
-              <Link href={`/profile/${item.reporter_username}`} className="flex items-center gap-2 min-w-0 hover:text-text-primary">
-                <Avatar name={item.reporter_name} url={item.reporter_avatar} size={22} />
-                <span className="font-medium text-text-secondary truncate min-w-[3.5rem]">{item.reporter_name}</span>
+              <Link href={`/profile/${item.reporter_username}`} className="flex items-center gap-2 min-w-0 group/author">
+                <Avatar name={item.reporter_name} url={item.reporter_avatar} size={26} />
+                <span className="font-semibold text-text-primary truncate min-w-[3rem] group-hover/author:text-civic-400">{item.reporter_name}</span>
               </Link>
             ) : (
-              <span className="flex items-center gap-2"><Avatar name="?" size={22} /><span className="font-medium text-text-secondary">Anonymous</span></span>
+              <span className="flex items-center gap-2"><Avatar name="?" size={26} /><span className="font-semibold text-text-primary">Anonymous</span></span>
             )}
-            <span aria-hidden>·</span>
+            <span aria-hidden>•</span>
             <time dateTime={item.created_at} className="flex-shrink-0">{timeAgo(item.created_at)}</time>
-            {item.distance_km != null && <span className="hidden sm:inline-flex items-center gap-2 flex-shrink-0"><span aria-hidden>·</span>{formatDistance(item.distance_km)} away</span>}
+            {item.distance_km != null && <span className="hidden sm:inline-flex items-center gap-2 flex-shrink-0"><span aria-hidden>•</span>{formatDistance(item.distance_km)} away</span>}
             <StatusBadge status={item.status} className="ml-auto flex-shrink-0" />
           </div>
 
-          {/* Title + body */}
-          <h2 id={`t-${item.id}`} className="mt-2.5 text-[16px] leading-snug font-semibold">
-            <Link href={`/issues/${item.id}`} className="hover:text-civic-400 focus-visible:underline">{item.title}</Link>
-          </h2>
-          <p className="mt-1 text-sm text-text-secondary leading-relaxed line-clamp-3">{item.description}</p>
-
-          {/* Facts */}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-text-muted">
-            <span className="inline-flex items-center gap-1.5 text-text-secondary"><CategoryIcon icon={category?.icon} className="w-4 h-4 text-text-muted" />{category?.name ?? item.category_slug}</span>
-            <SeverityTag severity={item.severity} />
-            <span className="inline-flex items-center gap-1.5 min-w-0"><MapPin className="w-4 h-4 flex-shrink-0" aria-hidden /><span className="truncate max-w-[220px]">{placeLabel(item)}</span></span>
-            {item.authority_short_name && <span className="inline-flex items-center gap-1.5"><Building2 className="w-4 h-4" aria-hidden />{item.authority_short_name}</span>}
+          {/* Title and report text, with the photo preview beside them */}
+          <div className="mt-1.5 flex gap-4">
+            <div className="min-w-0 flex-1">
+              <h2 id={`t-${item.id}`} className="text-[16px] sm:text-[17px] leading-snug font-bold tracking-[-0.01em]">
+                <Link href={`/issues/${item.id}`} className="hover:text-civic-400 focus-visible:underline">{item.title}</Link>
+              </h2>
+              <p className="mt-1 text-[14px] leading-[1.55] text-text-secondary line-clamp-2 sm:line-clamp-3">{item.description}</p>
+            </div>
+            {item.cover_path && (
+              <Link href={`/issues/${item.id}#evidence`} className="flex-shrink-0 mt-0.5 rounded-md" aria-label={`See the ${item.image_count > 1 ? `${item.image_count} photos` : 'photo'} on this report`}>
+                <PreviewThumb blur={item.cover_blur} category={category} count={item.image_count} className="w-[76px] h-[60px] sm:w-[104px] sm:h-[78px]" />
+              </Link>
+            )}
           </div>
 
-          {item.cover_path && (
-            <div className="mt-3">
-              <EvidenceImage path={item.cover_path} blurDataUrl={item.cover_blur} alt={`Evidence photo for ${item.title}`} count={item.image_count} className="rounded-md border border-border-subtle" />
-            </div>
-          )}
+          {/* Facts */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-text-secondary">
+            <span className="inline-flex items-center gap-1.5"><CategoryIcon icon={category?.icon} className="w-4 h-4 text-text-muted" />{category?.name ?? item.category_slug}</span>
+            <SeverityTag severity={item.severity} />
+            <span className="inline-flex items-center gap-1.5 min-w-0"><MapPin className="w-4 h-4 flex-shrink-0 text-text-muted" aria-hidden /><span className="truncate max-w-[220px]">{placeLabel(item)}</span></span>
+            {item.authority_short_name && <span className="inline-flex items-center gap-1.5" title="Responsible authority"><Building2 className="w-4 h-4 text-text-muted" aria-hidden />{item.authority_short_name}</span>}
+          </div>
 
           {resolved && (
-            <div className="mt-3 flex items-center gap-2 text-[13px] text-emerald-700 dark:text-emerald-300">
+            <div className="mt-2.5 flex items-center gap-2 text-[13px] font-medium text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="w-4 h-4 flex-shrink-0" aria-hidden />
-              {item.status === 'verified' ? 'Fix verified by the reporter' : 'Marked resolved by the authority — awaiting verification'}
-              {item.resolved_at && <span className="text-text-muted">· {timeAgo(item.resolved_at)}</span>}
+              {item.status === 'verified' ? 'Fix verified by the reporter' : 'Marked fixed by the authority, waiting for the reporter to confirm'}
+              {item.resolved_at && <span className="text-text-muted font-normal">• {timeAgo(item.resolved_at)}</span>}
             </div>
           )}
 
           {/* Actions */}
-          <div className="mt-2 -mx-2.5 py-2 flex items-center gap-0.5">
+          <div className="mt-1.5 -mx-2.5 flex items-center gap-0.5">
             <span className="sm:hidden">
               <ActionButton onClick={support.toggle} active={support.on} label={supportLabel}>
-                <ArrowBigUp className={cn('w-5 h-5', support.on && 'fill-current')} strokeWidth={1.75} /> {support.count}
+                <ArrowBigUp className={cn('w-[18px] h-[18px]', support.on && 'fill-current')} strokeWidth={1.9} /> {support.count}
               </ActionButton>
             </span>
-            <ActionButton href={`/issues/${item.id}#comments`} label={`${item.comment_count} comments`}>
+            <ActionButton href={`/issues/${item.id}#comments`} label={`${item.comment_count} ${item.comment_count === 1 ? 'comment' : 'comments'}`}>
               <MessageSquare className="w-4 h-4" /> {item.comment_count}<span className="hidden sm:inline">&nbsp;{item.comment_count === 1 ? 'comment' : 'comments'}</span>
             </ActionButton>
             <ActionButton onClick={save.toggle} active={save.on} label={save.on ? 'Remove from saved' : 'Save'}>
@@ -131,13 +145,13 @@ function FeedCardInner({ item }: { item: FeedItem }) {
             </ActionButton>
             {item.submission_state && <span className="hidden md:inline-flex ml-2"><SubmissionBadge state={item.submission_state} short /></span>}
             <div className="relative ml-auto" ref={menuRef}>
-              <ActionButton onClick={() => setMenu((v) => !v)} label="More actions"><MoreHorizontal className="w-4 h-4" /></ActionButton>
+              <ActionButton onClick={() => setMenu((v) => !v)} label="More actions"><MoreHorizontal className="w-[18px] h-[18px]" /></ActionButton>
               {menu && (
-                <div className="absolute right-0 bottom-full mb-1 w-48 card shadow-pop py-1 z-20 text-sm" role="menu">
-                  <button role="menuitem" onClick={() => { setMenu(false); follow.toggle(); }} className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-text-secondary hover:bg-base-750 hover:text-text-primary">
-                    {follow.on ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />} {follow.on ? 'Unfollow' : 'Follow updates'}
+                <div className="absolute right-0 bottom-full mb-1 w-52 card shadow-pop p-1.5 z-20 text-[14px]" role="menu">
+                  <button role="menuitem" onClick={() => { setMenu(false); follow.toggle(); }} className="w-full flex items-center gap-2.5 px-3 h-9 rounded-md text-left text-text-secondary hover:bg-base-750 hover:text-text-primary">
+                    {follow.on ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />} {follow.on ? 'Stop following' : 'Follow updates'}
                   </button>
-                  <button role="menuitem" onClick={() => { setMenu(false); if (!user) { window.location.href = '/login'; return; } setFlagOpen(true); }} className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-text-secondary hover:bg-base-750 hover:text-text-primary">
+                  <button role="menuitem" onClick={() => { setMenu(false); if (!user) { window.location.href = '/login'; return; } setFlagOpen(true); }} className="w-full flex items-center gap-2.5 px-3 h-9 rounded-md text-left text-text-secondary hover:bg-base-750 hover:text-text-primary">
                     <Flag className="w-4 h-4" /> Report a problem
                   </button>
                 </div>

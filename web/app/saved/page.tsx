@@ -18,7 +18,7 @@ export default function SavedPage() {
   const t = TABS.find((x) => x.id === tab)!;
   return (
     <CommunityLayout>
-      <h1 className="text-lg font-bold mb-3">Your lists</h1>
+      <h1 className="text-[24px] leading-tight tracking-tight font-bold mb-3">Your lists</h1>
       <div className="flex gap-0.5 card p-1 mb-3" role="tablist">
         {TABS.map((x) => (
           <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)}

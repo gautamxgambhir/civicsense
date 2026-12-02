@@ -30,7 +30,7 @@ export function useInteraction(kind: Kind, reportId: string, initial: boolean, i
     try {
       await setInteraction(kind, reportId, user.id, next);
       if (kind === 'saved_reports') toast.success(next ? 'Saved' : 'Removed from saved');
-      if (kind === 'report_follows') toast.success(next ? 'Following — you will get updates' : 'Unfollowed');
+      if (kind === 'report_follows') toast.success(next ? 'Following. You will get updates.' : 'Unfollowed');
     } catch (err) {
       setOn(!next);
       setCount((c) => Math.max(0, c + (next ? -1 : 1)));

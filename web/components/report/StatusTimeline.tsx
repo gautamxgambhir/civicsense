@@ -15,7 +15,7 @@ export function StatusRail({ status }: { status: ReportStatus }) {
           const current = !off && idx === i;
           return (
             <li key={s} className="flex-1 flex items-center last:flex-none">
-              <span className={cn('relative flex items-center justify-center w-5 h-5 rounded-full border text-[10px] flex-shrink-0',
+              <span className={cn('relative flex items-center justify-center w-5 h-5 rounded-full border text-[12px] flex-shrink-0',
                 done ? 'bg-civic-400 border-civic-400 text-accent-fg' : 'bg-base-800 border-border-strong text-text-muted',
                 current && 'ring-2 ring-civic-400/30')} aria-current={current ? 'step' : undefined} title={STATUS_META[s].label}>
                 {done ? <Check className="w-3 h-3" strokeWidth={3} /> : i + 1}
@@ -25,7 +25,7 @@ export function StatusRail({ status }: { status: ReportStatus }) {
           );
         })}
       </ol>
-      <div className="hidden sm:flex justify-between mt-1.5 text-[10px] text-text-muted">
+      <div className="hidden sm:flex justify-between mt-1.5 text-[12px] text-text-muted">
         {LIFECYCLE_RAIL.map((s) => <span key={s} className="w-16 text-center first:text-left last:text-right first:w-auto last:w-auto">{STATUS_META[s].label}</span>)}
       </div>
       <p className="text-xs text-text-secondary mt-2">{STATUS_META[status].explain}</p>
@@ -64,7 +64,7 @@ export function StatusTimeline({ detail }: { detail: ReportDetail }) {
             <li key={`s-${e.h.id}`} className="ml-4">
               <span className={cn('absolute -left-[5px] mt-1.5 w-2.5 h-2.5 rounded-full border-2 border-base-900', STATUS_META[e.h.to_status].dot)} aria-hidden />
               <div className="text-sm"><span className="font-medium">{e.h.from_status ? `Status → ${STATUS_META[e.h.to_status].label}` : 'Report submitted'}</span></div>
-              <div className="text-[11px] text-text-muted" title={formatDateTime(e.at)}>{who} · {timeAgo(e.at)}</div>
+              <div className="text-[12px] text-text-muted" title={formatDateTime(e.at)}>{who} · {timeAgo(e.at)}</div>
               {e.h.note && <p className="text-xs text-text-secondary mt-1 whitespace-pre-line">{e.h.note}</p>}
             </li>
           );
@@ -75,7 +75,7 @@ export function StatusTimeline({ detail }: { detail: ReportDetail }) {
           <li key={`u-${e.u.id}`} className="ml-4">
             <span className="absolute -left-[7px] mt-1 w-3.5 h-3.5 rounded-full bg-base-900 flex items-center justify-center" aria-hidden><Icon className="w-3 h-3 text-amber-700 dark:text-amber-300" /></span>
             <div className="text-sm font-medium">{UPDATE_LABEL[e.u.kind]}</div>
-            <div className="text-[11px] text-text-muted">{actor?.display_name ?? (e.u.kind === 'info_response' ? 'Reporter' : 'Authority')} · {timeAgo(e.at)}</div>
+            <div className="text-[12px] text-text-muted">{actor?.display_name ?? (e.u.kind === 'info_response' ? 'Reporter' : 'Authority')} · {timeAgo(e.at)}</div>
             <p className="text-xs text-text-secondary mt-1 whitespace-pre-line">{e.u.body}</p>
           </li>
         );
@@ -85,5 +85,5 @@ export function StatusTimeline({ detail }: { detail: ReportDetail }) {
 }
 
 export function AiLabel() {
-  return <span className="inline-flex items-center gap-1 text-[10px] font-medium text-civic-300/80 bg-civic-400/10 border border-civic-400/20 rounded px-1.5 py-0.5"><Sparkles className="w-3 h-3" aria-hidden /> AI-generated</span>;
+  return <span className="inline-flex items-center gap-1 text-[12px] font-medium text-civic-300/80 bg-civic-400/10 border border-civic-400/20 rounded px-1.5 py-0.5"><Sparkles className="w-3 h-3" aria-hidden /> AI-generated</span>;
 }

@@ -112,7 +112,18 @@ export async function fetchRecentlyResolved(limit = 4) {
     .eq('moderation_state', 'visible')
     .order('resolved_at', { ascending: false })
     .limit(limit);
-  return check(res) as Pick<Report, 'id' | 'title' | 'city' | 'locality' | 'category_slug' | 'resolved_at' | 'status'>[];
+  const rows = check(res) as Pick<Report, 'id' | 'title' | 'city' | 'locality' | 'category_slug' | 'resolved_at' | 'status'>[];
+  // Blurred previews for the side list, the same rule as the feed's cover (first evidence photo).
+  // Optional: if this lookup fails the list still renders, just without previews.
+  const covers: Record<string, string> = {};
+  if (rows.length) {
+    const img = await db().from('report_images').select('report_id, blur_data_url, position')
+      .in('report_id', rows.map((r) => r.id)).eq('kind', 'evidence').order('position');
+    for (const i of (img.data ?? []) as { report_id: string; blur_data_url: string | null }[]) {
+      if (i.blur_data_url && !covers[i.report_id]) covers[i.report_id] = i.blur_data_url;
+    }
+  }
+  return rows.map((r) => ({ ...r, cover_blur: covers[r.id] ?? null }));
 }
 
 export async function fetchPlatformStats() {

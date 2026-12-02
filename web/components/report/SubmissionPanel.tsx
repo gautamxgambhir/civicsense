@@ -26,7 +26,7 @@ export function SubmissionPanel({ submissions, authority, department, isOwner, r
   const escalations = submissions.filter((s) => s.authority_id && s.authority_id !== authority?.id);
 
   return (
-    <section className="card p-4 space-y-4" aria-label="Authority hand-off">
+    <section className="card p-5 space-y-4" aria-label="Authority hand-off">
       <div className="flex items-start gap-3">
         <span className="w-9 h-9 rounded-md bg-base-700 flex items-center justify-center flex-shrink-0"><Building2 className="w-4 h-4 text-text-muted" aria-hidden /></span>
         <div className="flex-1 min-w-0">
@@ -81,7 +81,7 @@ function SubmissionBlock({ submission, authority, isOwner, onChanged }: { submis
     if (!submission.complaint_text) return;
     try {
       await navigator.clipboard.writeText(submission.complaint_text);
-      toast.success('Complaint copied — paste it on the official channel');
+      toast.success('Complaint copied. Paste it on the official channel.');
     } catch {
       setShowComplaint(true);
     }
@@ -129,7 +129,7 @@ function SubmissionBlock({ submission, authority, isOwner, onChanged }: { submis
             )}
           </div>
           {showComplaint && submission.complaint_text && (
-            <pre className="text-[11px] whitespace-pre-wrap bg-base-850 border border-border-default rounded-md p-3 text-text-secondary max-h-64 overflow-y-auto">{submission.complaint_text}</pre>
+            <pre className="text-[12px] whitespace-pre-wrap bg-base-850 border border-border-default rounded-md p-3 text-text-secondary max-h-64 overflow-y-auto">{submission.complaint_text}</pre>
           )}
           <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); if (ref.trim().length >= 3) rpc('reference'); }}>
             <input className="input" placeholder="Complaint / reference number" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} aria-label="Complaint or reference number" />
@@ -137,7 +137,7 @@ function SubmissionBlock({ submission, authority, isOwner, onChanged }: { submis
             <button className="btn-primary-sm justify-self-start" disabled={busy || ref.trim().length < 3}>{busy && <Spinner />} Save reference</button>
           </form>
           {authority && !authority.contact_verified_at && (
-            <p className="text-[11px] text-text-muted flex gap-1.5"><Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" aria-hidden />CivicSense has not yet verified this authority’s contact details. If the link or number has changed, use the authority’s official website.</p>
+            <p className="text-[12px] text-text-muted flex gap-1.5"><Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" aria-hidden />CivicSense has not yet verified this authority’s contact details. If the link or number has changed, use the authority’s official website.</p>
           )}
         </div>
       )}

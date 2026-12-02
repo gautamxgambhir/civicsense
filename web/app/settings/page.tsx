@@ -46,7 +46,7 @@ export default function SettingsPage() {
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
-    if (!/^[a-z0-9_]{3,30}$/.test(username)) return toast.error('Username: 3–30 lowercase letters, numbers or _.');
+    if (!/^[a-z0-9_]{3,30}$/.test(username)) return toast.error('Usernames are 3 to 30 characters: lowercase letters, numbers or _.');
     setBusy(true);
     const { error } = await getSupabase().from('profiles').update({ display_name: displayName.trim(), username, bio: bio.trim(), home_city: city.trim() || null }).eq('id', user.id);
     setBusy(false);
@@ -79,15 +79,15 @@ export default function SettingsPage() {
 
   return (
     <CommunityLayout>
-      <h1 className="text-lg font-bold mb-4">Settings</h1>
+      <h1 className="text-[24px] leading-tight tracking-tight font-bold mb-4">Settings</h1>
       <div className="space-y-4">
-        <section className="card p-4 flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="text-sm font-semibold">Appearance</h2><p className="text-xs text-text-muted mt-0.5">Choose light, dark, or follow your device.</p></div>
+        <section className="card p-5 flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="text-[15px] font-semibold">Appearance</h2><p className="text-xs text-text-muted mt-0.5">Choose light, dark, or follow your device.</p></div>
           <ThemeSegmented />
         </section>
 
-        <form onSubmit={saveProfile} className="card p-4 space-y-3">
-          <h2 className="text-sm font-semibold">Profile</h2>
+        <form onSubmit={saveProfile} className="card p-5 space-y-3">
+          <h2 className="text-[15px] font-semibold">Profile</h2>
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="Display name" htmlFor="dn"><input id="dn" className="input" maxLength={60} value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></Field>
             <Field label="Username" htmlFor="un"><input id="un" className="input" maxLength={30} value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} /></Field>
@@ -97,8 +97,8 @@ export default function SettingsPage() {
           <button className="btn-primary-sm" disabled={busy}>{busy && <Spinner />} Save profile</button>
         </form>
 
-        <section className="card p-4">
-          <h2 className="text-sm font-semibold mb-3">Notifications</h2>
+        <section className="card p-5">
+          <h2 className="text-[15px] font-semibold mb-3">Notifications</h2>
           {!prefs ? <Spinner /> : (
             <ul className="space-y-3">
               {PREF_LABELS.map(([key, label, hint]) => (
@@ -113,8 +113,8 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <form onSubmit={changePassword} className="card p-4 space-y-3">
-          <h2 className="text-sm font-semibold">Account</h2>
+        <form onSubmit={changePassword} className="card p-5 space-y-3">
+          <h2 className="text-[15px] font-semibold">Account</h2>
           <p className="text-xs text-text-muted">Signed in as {user?.email}</p>
           <Field label="New password" htmlFor="pw"><input id="pw" type="password" autoComplete="new-password" className="input" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
           <button className="btn-outline-sm" disabled={!pw}>Change password</button>

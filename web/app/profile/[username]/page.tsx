@@ -38,10 +38,10 @@ export default function ProfilePage({ params }: { params: { username: string } }
         <EmptyState title="No such user" body="This profile doesn’t exist or was deleted." action={<Link href="/" className="btn-primary-sm">Feed</Link>} />
       ) : (
         <div className="space-y-4">
-          <section className="card p-4 flex items-start gap-4">
+          <section className="card p-5 flex items-start gap-4">
             <Avatar name={profile.display_name} url={profile.avatar_url} size={56} />
             <div className="flex-1 min-w-0">
-              <h1 className="text-lg font-bold">{profile.display_name}</h1>
+              <h1 className="text-[24px] leading-tight tracking-tight font-bold">{profile.display_name}</h1>
               <p className="text-xs text-text-muted">@{profile.username} · joined {new Date(profile.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</p>
               {profile.role !== 'citizen' && <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 inline-flex items-center gap-1"><Shield className="w-3 h-3" /> {profile.role === 'authority' ? 'Authority officer' : profile.role === 'moderator' ? 'Moderator' : 'Administrator'}</p>}
               {profile.home_city && <p className="text-xs text-text-secondary mt-1 inline-flex items-center gap-1"><MapPin className="w-3 h-3" /> {profile.home_city}</p>}
@@ -49,7 +49,7 @@ export default function ProfilePage({ params }: { params: { username: string } }
             </div>
             {isMe && <Link href="/settings" className="btn-outline-sm"><Settings className="w-3.5 h-3.5" /> Edit</Link>}
           </section>
-          <h2 className="text-sm font-semibold">Public reports</h2>
+          <h2 className="text-[15px] font-semibold">Public reports</h2>
           <PagedList deps={[profile.id]} fetchPage={async (offset, limit) => (offset === 0 ? fetchPublicReportsBy(profile.id, 50) : [])}
             empty={<EmptyState title="No public reports" body={isMe ? 'Your anonymous reports are only listed in My reports.' : undefined} />} />
         </div>

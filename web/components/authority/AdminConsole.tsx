@@ -17,7 +17,7 @@ export function AdminConsole({ isAdmin }: { isAdmin: boolean }) {
   const [tab, setTab] = useState<'moderation' | 'users'>('moderation');
   return (
     <div className="space-y-3">
-      <h1 className="text-lg font-bold">Moderation & admin</h1>
+      <h1 className="text-[24px] leading-tight tracking-tight font-bold">Moderation & admin</h1>
       <div className="flex gap-0.5 card p-1 w-fit" role="tablist">
         {(['moderation', ...(isAdmin ? ['users'] : [])] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t as 'moderation' | 'users')} className={cn('py-1.5 px-4 rounded text-sm font-medium capitalize', tab === t ? 'bg-base-700' : 'text-text-muted')}>{t}</button>
@@ -71,7 +71,7 @@ function Moderation() {
           {held.map((r) => (
             <Item key={r.id} actions={<><button className="btn-primary-sm" onClick={() => act('report', r.id, 'visible')}>Publish</button><button className="btn-outline-sm" onClick={() => act('report', r.id, 'removed')}>Remove</button></>}>
               <Link href={`/issues/${r.id}`} className="font-medium hover:text-civic-300">{r.title}</Link>
-              <p className="text-[11px] text-text-muted">{r.public_code} · {timeAgo(r.created_at)} · {r.moderation_reason}</p>
+              <p className="text-[12px] text-text-muted">{r.public_code} · {timeAgo(r.created_at)} · {r.moderation_reason}</p>
             </Item>
           ))}
         </Panel>
@@ -81,7 +81,7 @@ function Moderation() {
           {heldComments.map((c) => (
             <Item key={c.id} actions={<><button className="btn-primary-sm" onClick={() => act('comment', c.id, 'visible')}>Publish</button><button className="btn-outline-sm" onClick={() => act('comment', c.id, 'removed')}>Remove</button></>}>
               <p className="text-sm whitespace-pre-line line-clamp-3">{c.body}</p>
-              <Link href={`/issues/${c.report_id}#comments`} className="text-[11px] text-text-muted hover:text-text-primary">on report · {timeAgo(c.created_at)}</Link>
+              <Link href={`/issues/${c.report_id}#comments`} className="text-[12px] text-text-muted hover:text-text-primary">on report · {timeAgo(c.created_at)}</Link>
             </Item>
           ))}
         </Panel>
@@ -92,8 +92,8 @@ function Moderation() {
             <Item key={f.id} actions={<><button className="btn-outline-sm" onClick={() => act(f.target_type, f.target_id, 'hidden')}>Hide</button><button className="btn-ghost-sm" onClick={() => act(f.target_type, f.target_id, 'visible')}>Dismiss</button></>}>
               <p className="text-sm"><span className="font-semibold capitalize">{f.reason}</span> · {f.target_type}</p>
               {f.details && <p className="text-xs text-text-secondary">{f.details}</p>}
-              {f.target_type === 'report' && <Link href={`/issues/${f.target_id}`} className="text-[11px] text-civic-400">Open report</Link>}
-              <p className="text-[11px] text-text-muted">{timeAgo(f.created_at)}</p>
+              {f.target_type === 'report' && <Link href={`/issues/${f.target_id}`} className="text-[12px] text-civic-400">Open report</Link>}
+              <p className="text-[12px] text-text-muted">{timeAgo(f.created_at)}</p>
             </Item>
           ))}
         </Panel>

@@ -45,7 +45,7 @@ export function errorMessage(err: unknown, fallback = 'Something went wrong. Ple
   const e = err as { message?: string; code?: string; hint?: string };
   if (e.code === '23505') return 'You have already done that.';
   if (e.message?.includes('Failed to fetch') || e.message?.includes('NetworkError')) {
-    return 'Network problem — check your connection and try again.';
+    return 'Network problem. Check your connection and try again.';
   }
   if (e.message?.includes('permission denied')) return 'You are not allowed to do that.';
   if (e.message && e.message.length < 200 && !e.message.includes('PGRST')) return e.message;
