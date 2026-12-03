@@ -169,6 +169,13 @@
   .sidebar-skyline { background: url(/brand/sidebar-skyline.png) center bottom / 100% auto no-repeat; }
   .dark .sidebar-skyline { opacity: 0.3; }
 
+  /* A thin scrollbar that shows itself on hover, for panes that scroll on their own */
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .scroll-thin:hover, .scroll-thin:focus-within { scrollbar-color: rgb(var(--base-500)) transparent; }
+  .scroll-thin::-webkit-scrollbar { width: 8px; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: transparent; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+  .scroll-thin:hover::-webkit-scrollbar-thumb { background-color: rgb(var(--base-500)); }
+
   .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
   .scrollbar-hide::-webkit-scrollbar { display: none; }
 }

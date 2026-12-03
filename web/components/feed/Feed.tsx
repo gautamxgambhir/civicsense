@@ -64,6 +64,8 @@ export function Feed({ defaultTab = 'latest', showSearch, heading, subheading }:
     const next = new URLSearchParams(params.toString());
     Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
     router.replace(`${pathname}${next.toString() ? `?${next}` : ''}`, { scroll: false });
+    // A new sort or filter starts at the top of the list, not halfway down the old one
+    if (window.scrollY > 240) window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [params, pathname, router]);
 
   const load = useCallback(async (offset: number) => {

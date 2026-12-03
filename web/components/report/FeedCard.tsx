@@ -68,12 +68,12 @@ function FeedCardInner({ item }: { item: FeedItem }) {
   const supportLabel = `${support.on ? 'Remove your support' : 'Support this report'}, ${support.count} ${support.count === 1 ? 'supporter' : 'supporters'}`;
 
   return (
-    <article className="card overflow-hidden transition-colors hover:border-border-strong" aria-labelledby={`t-${item.id}`}>
+    <article className="card relative overflow-hidden transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-[0_6px_18px_-8px_rgba(16,24,40,0.16)]" aria-labelledby={`t-${item.id}`}>
       <div className="flex">
         {/* Support column */}
         <div className="hidden sm:flex flex-col items-center w-[68px] flex-shrink-0 border-r border-border-subtle pt-3">
           <button onClick={support.toggle} disabled={support.busy} aria-pressed={support.on} aria-label={supportLabel}
-            className={cn('w-9 h-9 rounded-full flex items-center justify-center text-civic-400 transition-colors disabled:opacity-60', support.on ? 'bg-civic-50' : 'hover:bg-civic-50')}>
+            className={cn('relative z-10 w-9 h-9 rounded-full flex items-center justify-center text-civic-400 transition-colors disabled:opacity-60', support.on ? 'bg-civic-50' : 'hover:bg-civic-50')}>
             <ArrowBigUp className={cn('w-[22px] h-[22px]', support.on && 'fill-current')} strokeWidth={1.9} />
           </button>
           <span className={cn('text-[16px] font-bold tabular-nums leading-none mt-1', support.on ? 'text-civic-400' : 'text-text-primary')}>{support.count}</span>
@@ -83,7 +83,7 @@ function FeedCardInner({ item }: { item: FeedItem }) {
           {/* Who and when, with the status pinned right */}
           <div className="flex items-center gap-2 text-[13px] text-text-muted min-w-0">
             {item.reporter_username ? (
-              <Link href={`/profile/${item.reporter_username}`} className="flex items-center gap-2 min-w-0 group/author">
+              <Link href={`/profile/${item.reporter_username}`} className="relative z-10 flex items-center gap-2 min-w-0 group/author">
                 <Avatar name={item.reporter_name} url={item.reporter_avatar} size={26} />
                 <span className="font-semibold text-text-primary truncate min-w-[3rem] group-hover/author:text-civic-400">{item.reporter_name}</span>
               </Link>
@@ -100,12 +100,13 @@ function FeedCardInner({ item }: { item: FeedItem }) {
           <div className="mt-1.5 flex gap-4">
             <div className="min-w-0 flex-1">
               <h2 id={`t-${item.id}`} className="text-[16px] sm:text-[17px] leading-snug font-bold tracking-[-0.01em]">
-                <Link href={`/issues/${item.id}`} className="hover:text-civic-400 focus-visible:underline">{item.title}</Link>
+                {/* The title link stretches over the whole card, so any empty part of the card opens the report */}
+                <Link href={`/issues/${item.id}`} className="hover:text-civic-400 focus-visible:underline after:absolute after:inset-0">{item.title}</Link>
               </h2>
               <p className="mt-1 text-[14px] leading-[1.55] text-text-secondary line-clamp-2 sm:line-clamp-3">{item.description}</p>
             </div>
             {item.cover_path && (
-              <Link href={`/issues/${item.id}#evidence`} className="flex-shrink-0 mt-0.5 rounded-md" aria-label={`See the ${item.image_count > 1 ? `${item.image_count} photos` : 'photo'} on this report`}>
+              <Link href={`/issues/${item.id}#evidence`} className="relative z-10 flex-shrink-0 mt-0.5 rounded-md" aria-label={`See the ${item.image_count > 1 ? `${item.image_count} photos` : 'photo'} on this report`}>
                 <PreviewThumb blur={item.cover_blur} category={category} count={item.image_count} className="w-[76px] h-[60px] sm:w-[104px] sm:h-[78px]" />
               </Link>
             )}
@@ -128,7 +129,7 @@ function FeedCardInner({ item }: { item: FeedItem }) {
           )}
 
           {/* Actions */}
-          <div className="mt-1.5 -mx-2.5 flex items-center gap-0.5">
+          <div className="relative z-10 mt-1.5 -mx-2.5 flex items-center gap-0.5">
             <span className="sm:hidden">
               <ActionButton onClick={support.toggle} active={support.on} label={supportLabel}>
                 <ArrowBigUp className={cn('w-[18px] h-[18px]', support.on && 'fill-current')} strokeWidth={1.9} /> {support.count}

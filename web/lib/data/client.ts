@@ -126,6 +126,21 @@ export async function fetchRecentlyResolved(limit = 4) {
   return rows.map((r) => ({ ...r, cover_blur: covers[r.id] ?? null }));
 }
 
+/**
+ * Items waiting for a moderator: held reports, held comments and open community flags.
+ * Row-level security only returns these to moderators, so for anyone else every count is 0.
+ */
+export async function fetchModerationCounts() {
+  const head = { count: 'exact' as const, head: true };
+  const [r, c, f] = await Promise.all([
+    db().from('reports').select('id', head).eq('moderation_state', 'pending_review'),
+    db().from('comments').select('id', head).eq('moderation_state', 'pending_review'),
+    db().from('content_flags').select('id', head).eq('status', 'open'),
+  ]);
+  const reports = r.count ?? 0, comments = c.count ?? 0, flags = f.count ?? 0;
+  return { reports, comments, flags, total: reports + comments + flags };
+}
+
 export async function fetchPlatformStats() {
   const res = await db().rpc('get_platform_stats');
   const rows = check(res) as { total_reports: number; open_reports: number; resolved_reports: number; resolved_last_30d: number; median_days_to_resolve: number | null }[];

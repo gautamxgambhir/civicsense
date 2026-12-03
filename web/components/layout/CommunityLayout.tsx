@@ -25,7 +25,8 @@ export function CommunityLayout({ children, right, wide }: { children: React.Rea
             </main>
             {right && (
               <aside className="w-[350px] min-[1400px]:w-[380px] flex-shrink-0 hidden xl:block" aria-label="Community context">
-                <div className="sticky top-[82px] space-y-4">{right}</div>
+                {/* Scrolls on its own, so its end is reachable without scrolling the whole feed */}
+                <div className="sticky top-[82px] max-h-[calc(100vh-82px)] overflow-y-auto overscroll-contain scroll-thin space-y-4 -mx-1.5 px-1.5 pb-5">{right}</div>
               </aside>
             )}
           </div>

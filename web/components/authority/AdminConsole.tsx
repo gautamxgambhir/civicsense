@@ -3,102 +3,304 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { CheckCircle2, EyeOff, Flag as FlagIcon, MapPin, MessageSquare, ShieldAlert, Trash2 } from 'lucide-react';
 import { getSupabase } from '@/lib/supabase/browser';
-import { EmptyState, ErrorState, Spinner } from '@/components/ui/primitives';
+import { fetchModerationCounts } from '@/lib/data/client';
+import { useCategories } from '@/components/providers/CategoriesProvider';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState, ErrorState, Modal, Spinner } from '@/components/ui/primitives';
 import { Select } from '@/components/ui/Select';
-import { cn, errorMessage, timeAgo } from '@/lib/format';
-import type { Authority, Profile, ReportStatus, UserRole } from '@/lib/types';
+import { cn, errorMessage, placeLabel, timeAgo } from '@/lib/format';
+import type { Authority, Profile, UserRole } from '@/lib/types';
 
-interface Flag { id: string; target_type: 'report' | 'comment'; target_id: string; reason: string; details: string | null; created_at: string; status: string }
-interface HeldReport { id: string; public_code: string; title: string; status: ReportStatus; moderation_reason: string | null; created_at: string }
+type Target = 'report' | 'comment';
+type Decision = 'visible' | 'hidden' | 'removed';
+type Queue = 'reports' | 'comments' | 'flags' | 'people';
+
+interface HeldReport { id: string; public_code: string; title: string; description: string; category_slug: string; city: string | null; locality: string | null; moderation_reason: string | null; created_at: string }
 interface HeldComment { id: string; report_id: string; body: string; created_at: string }
+interface Flag { id: string; target_type: Target; target_id: string; reason: string; details: string | null; created_at: string; label?: string }
+interface Pending { target: Target; id: string; state: 'hidden' | 'removed'; title: string }
+
+/** Sends one decision to the server, which also notifies the author. */
+async function moderate(targetType: Target, targetId: string, state: Decision, reason: string | null) {
+  const res = await fetch('/api/moderation', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ targetType, targetId, state, reason }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'Could not save that decision. Try again.');
+}
+
+const DONE: Record<Decision, string> = {
+  visible: 'Published. The author has been told.',
+  hidden: 'Hidden from the public. The author has been told why.',
+  removed: 'Removed. The author has been told why.',
+};
+
+const destructiveOutline = 'btn-sm border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10';
 
 export function AdminConsole({ isAdmin }: { isAdmin: boolean }) {
-  const [tab, setTab] = useState<'moderation' | 'users'>('moderation');
+  const [tab, setTab] = useState<Queue>('reports');
+  const [counts, setCounts] = useState<Awaited<ReturnType<typeof fetchModerationCounts>> | null>(null);
+  const refreshCounts = useCallback(() => { fetchModerationCounts().then(setCounts).catch(() => {}); }, []);
+  useEffect(() => { refreshCounts(); }, [refreshCounts]);
+
+  const tabs: { id: Queue; label: string; count?: number }[] = [
+    { id: 'reports', label: 'Held reports', count: counts?.reports },
+    { id: 'comments', label: 'Held comments', count: counts?.comments },
+    { id: 'flags', label: 'Community flags', count: counts?.flags },
+    ...(isAdmin ? [{ id: 'people' as const, label: 'People and roles' }] : []),
+  ];
+
   return (
-    <div className="space-y-3">
-      <h1 className="text-[24px] leading-tight tracking-tight font-bold">Moderation & admin</h1>
-      <div className="flex gap-0.5 card p-1 w-fit" role="tablist">
-        {(['moderation', ...(isAdmin ? ['users'] : [])] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t as 'moderation' | 'users')} className={cn('py-1.5 px-4 rounded text-sm font-medium capitalize', tab === t ? 'bg-base-700' : 'text-text-muted')}>{t}</button>
+    <div className="space-y-4">
+      <header>
+        <h1 className="text-[24px] leading-tight tracking-tight font-bold">Moderation</h1>
+        <p className="mt-1 text-[14px] text-text-secondary max-w-[72ch]">
+          Automated checks hold back reports and comments that look like spam or abuse, and people can flag anything that seems wrong.
+          Held items stay private until you publish them. Every decision is logged, and the author gets a notification.
+        </p>
+      </header>
+
+      <div role="tablist" aria-label="Moderation queues" className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+            className={cn('pill', tab === t.id ? 'bg-civic-400 border-civic-400 text-accent-fg font-semibold hover:bg-civic-500' : 'pill-off')}>
+            {t.label}
+            {t.count != null && (
+              <span className={cn('min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold leading-5 text-center tabular-nums',
+                tab === t.id ? 'bg-white/20' : t.count > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-base-700 text-text-muted')}>
+                {t.count}
+              </span>
+            )}
+          </button>
         ))}
       </div>
-      {tab === 'moderation' ? <Moderation /> : <Users />}
+
+      {tab === 'reports' && <HeldReports onChange={refreshCounts} />}
+      {tab === 'comments' && <HeldComments onChange={refreshCounts} />}
+      {tab === 'flags' && <Flags onChange={refreshCounts} />}
+      {tab === 'people' && isAdmin && <Users />}
     </div>
   );
 }
 
-function Moderation() {
-  const [flags, setFlags] = useState<Flag[] | null>(null);
-  const [held, setHeld] = useState<HeldReport[]>([]);
-  const [heldComments, setHeldComments] = useState<HeldComment[]>([]);
-  const [error, setError] = useState<string | null>(null);
+/** Asks for the reason the author will see, then applies a hide or remove decision. */
+function DecisionDialog({ pending, onClose, onDone }: { pending: Pending | null; onClose: () => void; onDone: (p: Pending) => void }) {
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setReason(''); }, [pending]);
+  if (!pending) return null;
+  const verb = pending.state === 'removed' ? 'Remove' : 'Hide';
+  const noun = pending.target === 'report' ? 'report' : 'comment';
 
-  const load = useCallback(async () => {
-    setError(null);
-    const db = getSupabase();
-    const [f, r, c] = await Promise.all([
-      db.from('content_flags').select('id, target_type, target_id, reason, details, created_at, status').eq('status', 'open').order('created_at').limit(100),
-      db.from('reports').select('id, public_code, title, status, moderation_reason, created_at').eq('moderation_state', 'pending_review').order('created_at').limit(100),
-      db.from('comments').select('id, report_id, body, created_at').eq('moderation_state', 'pending_review').order('created_at').limit(100),
-    ]);
-    if (f.error || r.error || c.error) return setError(errorMessage(f.error ?? r.error ?? c.error));
-    setFlags(f.data as Flag[]);
-    setHeld(r.data as HeldReport[]);
-    setHeldComments(c.data as HeldComment[]);
-  }, []);
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  async function act(targetType: 'report' | 'comment', id: string, state: 'visible' | 'hidden' | 'removed') {
-    const reason = state === 'visible' ? null : prompt('Reason (shown to the author):') ?? null;
-    if (state !== 'visible' && reason === null) return;
-    const { error } = await getSupabase().rpc('moderate_content', { p_target_type: targetType, p_target_id: id, p_state: state, p_reason: reason });
-    if (error) return toast.error(errorMessage(error));
-    toast.success('Done');
-    load();
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pending || !reason.trim()) return;
+    setBusy(true);
+    try {
+      await moderate(pending.target, pending.id, pending.state, reason.trim());
+      toast.success(DONE[pending.state]);
+      onDone(pending);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  if (error) return <ErrorState message={error} onRetry={load} />;
-  if (!flags) return <div className="flex items-center gap-2 text-sm text-text-muted"><Spinner /> Loading…</div>;
-  if (flags.length === 0 && held.length === 0 && heldComments.length === 0) return <EmptyState title="Queue is clear" body="No open flags or held content." />;
+  return (
+    <Modal open onClose={onClose} title={`${verb} this ${noun}?`}>
+      <form onSubmit={submit} className="space-y-4">
+        <p className="text-[14px] text-text-secondary">
+          <span className="font-medium text-text-primary">{pending.title}</span>
+          {pending.state === 'removed'
+            ? ` will be taken down for everyone except moderators.`
+            : ` will stay hidden from the public feed. You can publish it later.`}
+        </p>
+        <label className="block space-y-1.5">
+          <span className="block text-[13px] font-medium">Reason the author will see</span>
+          <textarea className="textarea" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: this is an advertisement, not a civic issue." autoFocus required />
+        </label>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ghost-sm" onClick={onClose}>Cancel</button>
+          <button type="submit" disabled={busy || !reason.trim()}
+            className={pending.state === 'removed' ? 'btn-sm bg-red-600 text-white hover:bg-red-700' : 'btn-primary-sm'}>
+            {busy && <Spinner />} {verb} {noun}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function useQueue<T extends { id: string }>(query: () => Promise<{ data: unknown; error: unknown }>, onChange: () => void) {
+  const [rows, setRows] = useState<T[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    setError(null);
+    const { data, error: e } = await query();
+    if (e) return setError(errorMessage(e));
+    setRows(data as T[]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const drop = (id: string) => { setRows((r) => r?.filter((x) => x.id !== id) ?? r); onChange(); };
+  return { rows, error, load, drop };
+}
+
+function QueueState({ error, rows, onRetry, empty }: { error: string | null; rows: unknown[] | null; onRetry: () => void; empty: React.ReactNode }) {
+  if (error) return <ErrorState message={error} onRetry={onRetry} />;
+  if (!rows) return <div className="flex items-center gap-2 text-[14px] text-text-muted py-6"><Spinner /> Loading the queue…</div>;
+  if (rows.length === 0) return <>{empty}</>;
+  return null;
+}
+
+function HeldReports({ onChange }: { onChange: () => void }) {
+  const { bySlug } = useCategories();
+  const q = useQueue<HeldReport>(() => getSupabase().from('reports')
+    .select('id, public_code, title, description, category_slug, city, locality, moderation_reason, created_at')
+    .eq('moderation_state', 'pending_review').order('created_at').limit(100) as never, onChange);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function publish(r: HeldReport) {
+    setBusyId(r.id);
+    try { await moderate('report', r.id, 'visible', null); toast.success(DONE.visible); q.drop(r.id); }
+    catch (err) { toast.error(errorMessage(err)); }
+    finally { setBusyId(null); }
+  }
+
+  const state = <QueueState error={q.error} rows={q.rows} onRetry={q.load}
+    empty={<EmptyState icon={<CheckCircle2 className="w-7 h-7" />} title="No reports are waiting" body="When an automated check holds a report back, it appears here for you to publish or remove." />} />;
+  if (!q.rows || q.error || q.rows.length === 0) return state;
 
   return (
-    <div className="space-y-4">
-      {held.length > 0 && (
-        <Panel title={`Reports held by automated checks (${held.length})`}>
-          {held.map((r) => (
-            <Item key={r.id} actions={<><button className="btn-primary-sm" onClick={() => act('report', r.id, 'visible')}>Publish</button><button className="btn-outline-sm" onClick={() => act('report', r.id, 'removed')}>Remove</button></>}>
-              <Link href={`/issues/${r.id}`} className="font-medium hover:text-civic-300">{r.title}</Link>
-              <p className="text-[12px] text-text-muted">{r.public_code} · {timeAgo(r.created_at)} · {r.moderation_reason}</p>
-            </Item>
-          ))}
-        </Panel>
-      )}
-      {heldComments.length > 0 && (
-        <Panel title={`Held comments (${heldComments.length})`}>
-          {heldComments.map((c) => (
-            <Item key={c.id} actions={<><button className="btn-primary-sm" onClick={() => act('comment', c.id, 'visible')}>Publish</button><button className="btn-outline-sm" onClick={() => act('comment', c.id, 'removed')}>Remove</button></>}>
-              <p className="text-sm whitespace-pre-line line-clamp-3">{c.body}</p>
-              <Link href={`/issues/${c.report_id}#comments`} className="text-[12px] text-text-muted hover:text-text-primary">on report · {timeAgo(c.created_at)}</Link>
-            </Item>
-          ))}
-        </Panel>
-      )}
-      {flags.length > 0 && (
-        <Panel title={`Community flags (${flags.length})`}>
-          {flags.map((f) => (
-            <Item key={f.id} actions={<><button className="btn-outline-sm" onClick={() => act(f.target_type, f.target_id, 'hidden')}>Hide</button><button className="btn-ghost-sm" onClick={() => act(f.target_type, f.target_id, 'visible')}>Dismiss</button></>}>
-              <p className="text-sm"><span className="font-semibold capitalize">{f.reason}</span> · {f.target_type}</p>
-              {f.details && <p className="text-xs text-text-secondary">{f.details}</p>}
-              {f.target_type === 'report' && <Link href={`/issues/${f.target_id}`} className="text-[12px] text-civic-400">Open report</Link>}
-              <p className="text-[12px] text-text-muted">{timeAgo(f.created_at)}</p>
-            </Item>
-          ))}
-        </Panel>
-      )}
-    </div>
+    <>
+      <ul className="space-y-3">
+        {q.rows.map((r) => {
+          const cat = bySlug(r.category_slug);
+          return (
+            <li key={r.id} className="card p-4 sm:p-5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-text-muted">
+                <span className="inline-flex items-center gap-1.5 text-text-secondary"><CategoryIcon icon={cat?.icon} className="w-4 h-4" />{cat?.name ?? r.category_slug}</span>
+                <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4" aria-hidden />{placeLabel(r)}</span>
+                <span>{r.public_code}</span>
+                <span>{timeAgo(r.created_at)}</span>
+              </div>
+              <h2 className="mt-1.5 text-[16px] font-bold leading-snug">
+                <Link href={`/issues/${r.id}`} className="hover:text-civic-400">{r.title}</Link>
+              </h2>
+              <p className="mt-1 text-[14px] text-text-secondary line-clamp-3">{r.description}</p>
+              {r.moderation_reason && (
+                <p className="mt-2.5 inline-flex items-start gap-1.5 rounded-md bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-2.5 py-1.5 text-[13px] text-amber-900 dark:text-amber-200">
+                  <ShieldAlert className="w-4 h-4 mt-px flex-shrink-0" aria-hidden />{r.moderation_reason}
+                </p>
+              )}
+              <div className="mt-3.5 flex flex-wrap gap-2">
+                <button className="btn-primary-sm" disabled={busyId === r.id} onClick={() => publish(r)}>{busyId === r.id ? <Spinner /> : <CheckCircle2 className="w-4 h-4" />} Publish</button>
+                <button className="btn-outline-sm" onClick={() => setPending({ target: 'report', id: r.id, state: 'hidden', title: r.title })}><EyeOff className="w-4 h-4" /> Keep hidden</button>
+                <button className={destructiveOutline} onClick={() => setPending({ target: 'report', id: r.id, state: 'removed', title: r.title })}><Trash2 className="w-4 h-4" /> Remove</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <DecisionDialog pending={pending} onClose={() => setPending(null)} onDone={(p) => { setPending(null); q.drop(p.id); }} />
+    </>
+  );
+}
+
+function HeldComments({ onChange }: { onChange: () => void }) {
+  const q = useQueue<HeldComment>(() => getSupabase().from('comments')
+    .select('id, report_id, body, created_at').eq('moderation_state', 'pending_review').order('created_at').limit(100) as never, onChange);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function publish(c: HeldComment) {
+    setBusyId(c.id);
+    try { await moderate('comment', c.id, 'visible', null); toast.success(DONE.visible); q.drop(c.id); }
+    catch (err) { toast.error(errorMessage(err)); }
+    finally { setBusyId(null); }
+  }
+
+  const state = <QueueState error={q.error} rows={q.rows} onRetry={q.load}
+    empty={<EmptyState icon={<MessageSquare className="w-7 h-7" />} title="No comments are waiting" body="Comments that look like spam or abuse are held here before anyone else sees them." />} />;
+  if (!q.rows || q.error || q.rows.length === 0) return state;
+
+  return (
+    <>
+      <ul className="space-y-3">
+        {q.rows.map((c) => (
+          <li key={c.id} className="card p-4 sm:p-5">
+            <p className="text-[14px] whitespace-pre-line line-clamp-4">{c.body}</p>
+            <p className="mt-1.5 text-[13px] text-text-muted">
+              <Link href={`/issues/${c.report_id}#comments`} className="text-civic-400 hover:text-civic-300 font-medium">Open the report</Link> • {timeAgo(c.created_at)}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button className="btn-primary-sm" disabled={busyId === c.id} onClick={() => publish(c)}>{busyId === c.id ? <Spinner /> : <CheckCircle2 className="w-4 h-4" />} Publish</button>
+              <button className={destructiveOutline} onClick={() => setPending({ target: 'comment', id: c.id, state: 'removed', title: 'This comment' })}><Trash2 className="w-4 h-4" /> Remove</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <DecisionDialog pending={pending} onClose={() => setPending(null)} onDone={(p) => { setPending(null); q.drop(p.id); }} />
+    </>
+  );
+}
+
+function Flags({ onChange }: { onChange: () => void }) {
+  const q = useQueue<Flag>(async () => {
+    const db = getSupabase();
+    const res = await db.from('content_flags').select('id, target_type, target_id, reason, details, created_at').eq('status', 'open').order('created_at').limit(100);
+    if (res.error || !res.data) return res;
+    // Show what was flagged, not just an id
+    const flags = res.data as Flag[];
+    const reportIds = flags.filter((f) => f.target_type === 'report').map((f) => f.target_id);
+    const commentIds = flags.filter((f) => f.target_type === 'comment').map((f) => f.target_id);
+    const [r, c] = await Promise.all([
+      reportIds.length ? db.from('reports').select('id, title').in('id', reportIds) : Promise.resolve({ data: [] }),
+      commentIds.length ? db.from('comments').select('id, body').in('id', commentIds) : Promise.resolve({ data: [] }),
+    ]);
+    const label = new Map<string, string>([
+      ...((r.data ?? []) as { id: string; title: string }[]).map((x) => [x.id, x.title] as [string, string]),
+      ...((c.data ?? []) as { id: string; body: string }[]).map((x) => [x.id, x.body] as [string, string]),
+    ]);
+    return { data: flags.map((f) => ({ ...f, label: label.get(f.target_id) })), error: null };
+  }, onChange);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function dismiss(f: Flag) {
+    setBusyId(f.id);
+    try { await moderate(f.target_type, f.target_id, 'visible', null); toast.success('Flag dismissed. The content stays public.'); q.load(); onChange(); }
+    catch (err) { toast.error(errorMessage(err)); }
+    finally { setBusyId(null); }
+  }
+
+  const state = <QueueState error={q.error} rows={q.rows} onRetry={q.load}
+    empty={<EmptyState icon={<FlagIcon className="w-7 h-7" />} title="No open flags" body="When someone uses “Report a problem” on a report or comment, it shows up here." />} />;
+  if (!q.rows || q.error || q.rows.length === 0) return state;
+
+  return (
+    <>
+      <ul className="space-y-3">
+        {q.rows.map((f) => (
+          <li key={f.id} className="card p-4 sm:p-5">
+            <p className="text-[13px] text-text-muted"><span className="font-semibold text-text-primary capitalize">{f.reason.replace(/_/g, ' ')}</span> • flagged {f.target_type} • {timeAgo(f.created_at)}</p>
+            {f.label && <p className="mt-1.5 text-[14px] font-medium line-clamp-2">{f.label}</p>}
+            {f.details && <p className="mt-1 text-[14px] text-text-secondary">“{f.details}”</p>}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button className="btn-outline-sm" onClick={() => setPending({ target: f.target_type, id: f.target_id, state: 'hidden', title: f.label ?? `This ${f.target_type}` })}><EyeOff className="w-4 h-4" /> Hide {f.target_type}</button>
+              <button className="btn-ghost-sm" disabled={busyId === f.id} onClick={() => dismiss(f)}>{busyId === f.id && <Spinner />} Dismiss flag</button>
+              {f.target_type === 'report' && <Link href={`/issues/${f.target_id}`} className="text-[13px] font-semibold text-civic-400 hover:text-civic-300 ml-1">Open report</Link>}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <DecisionDialog pending={pending} onClose={() => setPending(null)} onDone={() => { setPending(null); q.load(); onChange(); }} />
+    </>
   );
 }
 
@@ -138,11 +340,14 @@ function Users() {
 
   return (
     <div className="space-y-3">
-      <form onSubmit={search} className="flex gap-2"><input className="input" placeholder="Search username or name" value={q} onChange={(e) => setQ(e.target.value)} /><button className="btn-outline-sm">{busy ? <Spinner /> : 'Search'}</button></form>
-      <p className="text-xs text-text-muted">Moderators review flags and held content; admins also manage roles. Every role change is recorded in the audit log.</p>
+      <form onSubmit={search} className="flex gap-2">
+        <input className="input" placeholder="Search by username or name" aria-label="Search people" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn-outline">{busy ? <Spinner /> : 'Search'}</button>
+      </form>
+      <p className="text-[13px] text-text-muted">Moderators review held content and flags. Admins can also change roles. Every role change is recorded in the audit log.</p>
       <div className="card divide-y divide-border-subtle">
         {users.map((u) => <UserRow key={u.id} u={u} authorities={authorities} onSave={setRole} />)}
-        {users.length === 0 && <p className="p-4 text-sm text-text-muted">No users found.</p>}
+        {users.length === 0 && <p className="p-4 text-[14px] text-text-muted">No one matches that search.</p>}
       </div>
     </div>
   );
@@ -153,8 +358,8 @@ function UserRow({ u, authorities, onSave }: { u: Profile; authorities: Pick<Aut
   const [auth, setAuth] = useState(u.authority_id ?? '');
   const changed = role !== u.role || (auth || null) !== u.authority_id;
   return (
-    <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm">
-      <div className="flex-1 min-w-[160px]"><Link href={`/profile/${u.username}`} className="font-medium hover:text-civic-300">{u.display_name}</Link> <span className="text-xs text-text-muted">@{u.username}</span></div>
+    <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-[14px]">
+      <div className="flex-1 min-w-[160px]"><Link href={`/profile/${u.username}`} className="font-semibold hover:text-civic-400">{u.display_name}</Link> <span className="text-[13px] text-text-muted">@{u.username}</span></div>
       <Select<UserRole> size="sm" className="!w-[140px]" value={role} onChange={setRole} ariaLabel="Role"
         options={[{ value: 'citizen', label: 'Citizen' }, { value: 'moderator', label: 'Moderator' }, { value: 'admin', label: 'Admin' }]} />
       {role === 'authority' && (
@@ -164,11 +369,4 @@ function UserRow({ u, authorities, onSave }: { u: Profile; authorities: Pick<Aut
       <button className="btn-primary-sm" disabled={!changed} onClick={() => onSave(u, role, role === 'authority' ? auth || null : null)}>Save</button>
     </div>
   );
-}
-
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="card"><h2 className="px-4 py-2.5 border-b border-border-subtle text-sm font-semibold">{title}</h2><ul className="divide-y divide-border-subtle">{children}</ul></section>;
-}
-function Item({ children, actions }: { children: React.ReactNode; actions: React.ReactNode }) {
-  return <li className="flex flex-wrap items-start gap-3 px-4 py-3"><div className="flex-1 min-w-0 space-y-0.5">{children}</div><div className="flex gap-2">{actions}</div></li>;
 }

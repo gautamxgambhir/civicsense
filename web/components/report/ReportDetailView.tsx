@@ -102,7 +102,10 @@ function DetailBody({ detail, mine, inter, reload }: {
 
   return (
     <div className="space-y-4">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-text-muted hover:text-text-primary"><ArrowLeft className="w-4 h-4" /> Feed</Link>
+      {/* Back returns to wherever the reader came from on CivicSense (a filtered list, the map); otherwise the feed */}
+      <Link href="/" onClick={(e) => {
+        if (document.referrer && new URL(document.referrer).origin === window.location.origin && window.history.length > 1) { e.preventDefault(); router.back(); }
+      }} className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-text-muted hover:text-text-primary"><ArrowLeft className="w-4 h-4" /> Back</Link>
 
       {isNew && mine && (
         <div className="rounded-md border border-civic-400/30 bg-civic-400/5 p-3 text-sm">
