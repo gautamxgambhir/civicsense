@@ -47,8 +47,8 @@
   --chip-on-fg: 255 255 255;
 
   /* Feed banner sky (left edge -> right edge) */
-  --sky-a: 228 236 248;
-  --sky-b: 214 231 245;
+  --sky-a: 231 238 248;
+  --sky-b: 203 219 240;
 
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
   --shadow-pop: 0 16px 36px -12px rgba(16, 24, 40, 0.20), 0 4px 10px -4px rgba(16, 24, 40, 0.08);
@@ -157,23 +157,17 @@
   /* Keyboard shortcut hint inside the search field */
   .kbd { @apply inline-flex items-center gap-1 h-6 px-1.5 rounded-md bg-base-600/70 text-[11px] font-medium text-text-muted; }
 
-  /* Illustration slots (public/brand). Each draws nothing until its file exists. */
+  /* Illustrations in public/brand */
+  /* India Gate banner art (AI-generated with Krea 2). Its left edge fades into the sky gradient. */
   .banner-art {
-    background: url(/brand/banner-india-gate.webp) right center / cover no-repeat;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%);
-    mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+    background: url(/brand/banner-india-gate.webp) right bottom / cover no-repeat;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 30%);
+    mask-image: linear-gradient(to right, transparent, #000 30%);
   }
-  .dark .banner-art {
-    background-image: url(/brand/banner-india-gate-dusk.webp), url(/brand/banner-india-gate.webp);
-    opacity: 0.8;
-  }
-  /* The skyline file is an alpha mask, so it takes the theme's teal in light and dark mode. */
-  .sidebar-skyline {
-    background: rgb(var(--civic-400) / 0.34);
-    -webkit-mask: url(/brand/sidebar-skyline.png) center bottom / 100% auto no-repeat;
-    mask: url(/brand/sidebar-skyline.png) center bottom / 100% auto no-repeat;
-  }
-  .dark .sidebar-skyline { background: rgb(var(--civic-400) / 0.22); }
+  .dark .banner-art { background-image: url(/brand/banner-india-gate-dusk.webp); }
+  /* Skyline at the foot of the sidebar (AI-generated with Krea 2), transparent background. */
+  .sidebar-skyline { background: url(/brand/sidebar-skyline.png) center bottom / 100% auto no-repeat; }
+  .dark .sidebar-skyline { opacity: 0.3; }
 
   .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
   .scrollbar-hide::-webkit-scrollbar { display: none; }

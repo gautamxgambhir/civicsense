@@ -42,8 +42,8 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Full-height white rail. The skyline at its foot is an illustration masked to the
- * theme's teal (public/brand/sidebar-skyline.png); until that file exists it draws nothing.
+ * Full-height white rail with the skyline illustration at its foot
+ * (public/brand/sidebar-skyline.png, transparent background).
  */
 export function Sidebar() {
   const isActive = useActive();
@@ -91,7 +91,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <div aria-hidden className="sidebar-skyline flex-shrink-0 h-[104px] -mt-6 pointer-events-none" />
+      <div aria-hidden className="sidebar-skyline flex-shrink-0 h-[84px] -mt-4 pointer-events-none" />
     </aside>
   );
 }

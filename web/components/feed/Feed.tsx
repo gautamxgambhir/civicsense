@@ -114,7 +114,7 @@ export function Feed({ defaultTab = 'latest', showSearch, heading, subheading }:
       {/* Banner: a sky gradient with the India Gate illustration on the right (.banner-art in globals.css) */}
       <header className="relative overflow-hidden rounded-lg border border-border-subtle px-5 sm:px-7 py-4 sm:py-5 min-h-[92px] sm:min-h-[102px] flex flex-col justify-center"
         style={{ backgroundImage: 'linear-gradient(100deg, rgb(var(--sky-a)) 0%, rgb(var(--sky-b)) 100%)' }}>
-        <div aria-hidden className="banner-art absolute inset-y-0 right-0 w-[48%] sm:w-[58%]" />
+        <div aria-hidden className="banner-art absolute inset-y-0 right-0 h-full aspect-[3.2/1] max-w-[72%]" />
         <h1 className="relative text-[24px] sm:text-[28px] leading-tight font-bold">{heading}</h1>
         <p className="relative mt-1 text-[14px] sm:text-[15px] text-text-secondary max-w-[58%] sm:max-w-[46ch]">{subheading}</p>
       </header>
