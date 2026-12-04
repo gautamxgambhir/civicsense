@@ -1,9 +1,9 @@
 import { Camera, Map, Marker, type CameraRef, type ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { ArrowRight, LocateFixed, MapPinned, X } from 'lucide-react-native';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View, type NativeSyntheticEvent } from 'react-native';
+import { ArrowRight, LocateFixed, MapPin, MapPinned, X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Keyboard, Platform, Pressable, StyleSheet, View, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { placeLabel, timeAgo } from '@/lib/format-core';
 import { mapStyle, prepareMapRequests } from '~/components/map/mapStyle';
@@ -13,11 +13,12 @@ import { SeverityTag, StatusBadge } from '~/components/ui/Badges';
 import { Button, IconButton } from '~/components/ui/Button';
 import { CategoryIcon, CategoryTile } from '~/components/ui/CategoryIcon';
 import { Pill, PillRow } from '~/components/ui/Pill';
+import { SearchBar } from '~/components/ui/SearchBar';
 import { EmptyState } from '~/components/ui/States';
 import { Text } from '~/components/ui/Text';
 import { useToast } from '~/components/ui/Toast';
 import { INDIA_CENTER, inIndia } from '~/lib/config';
-import { fetchMapReports, fetchReportCard, type MapPoint } from '~/lib/data';
+import { fetchMapReports, fetchReportCard, searchPlaces, type MapPoint, type Place } from '~/lib/data';
 import { getApproximatePosition, getCurrentFix } from '~/lib/location';
 import { keys } from '~/lib/query';
 import { radius, space, statusTone } from '~/lib/theme';
@@ -43,6 +44,10 @@ export default function ExploreScreen() {
   const [status, setStatus] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [placeBusy, setPlaceBusy] = useState(false);
+  const [placeError, setPlaceError] = useState<string | null>(null);
   prepareMapRequests();
   const style = useMemo(() => mapStyle(scheme, colors), [scheme, colors]);
 
@@ -76,6 +81,39 @@ export default function ExploreScreen() {
     } finally {
       setLocating(false);
     }
+  }
+
+  // "Jump to a place", as on the website's map: the website's place search, after a short pause in typing.
+  useEffect(() => {
+    const q = placeQuery.trim();
+    if (q.length < 3) {
+      setPlaces([]);
+      setPlaceError(null);
+      return;
+    }
+    const t = setTimeout(async () => {
+      setPlaceBusy(true);
+      try {
+        const centre = view ? { lat: (view.minLat + view.maxLat) / 2, lng: (view.minLng + view.maxLng) / 2 } : null;
+        const found = await searchPlaces(q, view && view.zoom > 8 ? centre : null);
+        setPlaces(found.slice(0, 5));
+        setPlaceError(found.length ? null : 'No places found. Try a nearby landmark or area name.');
+      } catch {
+        setPlaces([]);
+        setPlaceError('Place search is unavailable right now. Move the map instead.');
+      } finally {
+        setPlaceBusy(false);
+      }
+    }, 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeQuery]);
+
+  function jumpTo(p: Place) {
+    camera.current?.flyTo({ center: [p.longitude, p.latitude], zoom: 14.5, duration: 900 });
+    setPlaceQuery('');
+    setPlaces([]);
+    Keyboard.dismiss();
   }
 
   // Open on the person's own area when location is already allowed (never prompts here).
@@ -139,11 +177,23 @@ export default function ExploreScreen() {
       </Map>
 
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
-        <View style={[styles.titleRow, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: colors.shadowPop }]}>
-          <MapPinned size={18} color={colors.accent} strokeWidth={2} />
-          <Text variant="bodyStrong" style={{ flex: 1 }}>Explore reports</Text>
-          {points.isFetching ? <ActivityIndicator size="small" color={colors.accent} /> : null}
-          {points.data ? <Text variant="caption" tone="muted">{points.data.reduce((n, p) => n + (p.kind === 'cluster' ? p.count : 1), 0)} in view</Text> : null}
+        <View style={[styles.search, { boxShadow: colors.shadowPop }]}>
+          <SearchBar value={placeQuery} onChangeText={setPlaceQuery} placeholder="Jump to a place" accessibilityLabel="Jump to a place" busy={placeBusy} />
+          {places.length > 0 ? (
+            <View style={[styles.results, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="list">
+              {places.map((p, i) => (
+                <Pressable key={`${p.latitude},${p.longitude},${i}`} onPress={() => jumpTo(p)} accessibilityRole="button"
+                  style={({ pressed }) => [styles.result, { backgroundColor: pressed ? colors.pressed : 'transparent', borderTopColor: colors.borderSubtle, borderTopWidth: i ? StyleSheet.hairlineWidth : 0 }]}>
+                  <MapPin size={18} color={colors.textMuted} strokeWidth={2} />
+                  <Text variant="small" style={{ flex: 1 }} numberOfLines={2}>{p.displayName}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : placeError && placeQuery.trim().length >= 3 ? (
+            <View style={[styles.results, styles.resultNote, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text variant="small" tone="muted">{placeError}</Text>
+            </View>
+          ) : null}
         </View>
         <PillRow>
           <Pill label="All categories" selected={!category} onPress={() => setCategory(null)} />
@@ -154,6 +204,12 @@ export default function ExploreScreen() {
         </PillRow>
         <PillRow>
           {STATUS_FILTERS.map((s) => <Pill key={s.value} label={s.label} selected={status === s.value} onPress={() => setStatus(s.value)} variant="sort" />)}
+          {points.data ? (
+            <View style={[styles.count, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              {points.isFetching ? <ActivityIndicator size="small" color={colors.accent} /> : <MapPinned size={14} color={colors.accent} strokeWidth={2} />}
+              <Text variant="caption" tone="secondary">{points.data.reduce((n, p) => n + (p.kind === 'cluster' ? p.count : 1), 0)} in view</Text>
+            </View>
+          ) : null}
         </PillRow>
       </View>
 
@@ -198,7 +254,11 @@ function clusterSize(count: number): number {
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', left: 0, right: 0, top: 0, gap: space.sm },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: space.lg, height: 48, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth },
+  search: { marginHorizontal: space.lg, borderRadius: radius.pill },
+  results: { marginTop: space.sm, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  resultNote: { padding: space.md },
+  result: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingHorizontal: space.md, paddingVertical: space.sm },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth },
   cluster: { borderRadius: 999, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   point: { width: 30, height: 30, borderRadius: 15, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   fab: { position: 'absolute', right: space.lg },

@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Inbox, LocateFixed, MapPin } from 'lucide-react-native';
+import { Inbox, LocateFixed, MapPin, SearchX } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import type { FeedItem } from '@/lib/types';
@@ -14,6 +14,7 @@ import { Button } from '~/components/ui/Button';
 import { CategoryIcon } from '~/components/ui/CategoryIcon';
 import { Pill, PillRow } from '~/components/ui/Pill';
 import { Screen } from '~/components/ui/Screen';
+import { SearchBar } from '~/components/ui/SearchBar';
 import { Notice } from '~/components/ui/Surface';
 import { EmptyState, ErrorState } from '~/components/ui/States';
 import { Text } from '~/components/ui/Text';
@@ -39,6 +40,14 @@ export default function HomeScreen() {
   const [position, setPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [access, setAccess] = useState<LocationAccess | 'unknown' | 'unavailable'>('unknown');
   const [locating, setLocating] = useState(false);
+  // What is typed, and what is searched (after a short pause in typing)
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(query.trim()), 400);
+    return () => clearTimeout(t);
+  }, [query]);
 
   const locate = useCallback(async (ask: boolean) => {
     setLocating(true);
@@ -67,13 +76,13 @@ export default function HomeScreen() {
 
   const needsPosition = tab === 'nearby';
   const params = useMemo(
-    () => ({ tab, category, lat: needsPosition ? position?.lat ?? null : null, lng: needsPosition ? position?.lng ?? null : null, user: user?.id ?? null }),
-    [tab, category, needsPosition, position, user?.id],
+    () => ({ tab, category, search, lat: needsPosition ? position?.lat ?? null : null, lng: needsPosition ? position?.lng ?? null : null, user: user?.id ?? null }),
+    [tab, category, search, needsPosition, position, user?.id],
   );
 
   const feed = useInfiniteQuery({
     queryKey: keys.feed(params),
-    queryFn: ({ pageParam }) => fetchFeed({ tab, category, lat: params.lat, lng: params.lng, radiusKm: 10, limit: FEED_PAGE, offset: pageParam }),
+    queryFn: ({ pageParam }) => fetchFeed({ tab, category, search: search || null, lat: params.lat, lng: params.lng, radiusKm: 10, limit: FEED_PAGE, offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => (last.length < FEED_PAGE ? undefined : pages.length * FEED_PAGE),
     enabled: !needsPosition || Boolean(position),
@@ -86,7 +95,16 @@ export default function HomeScreen() {
 
   const header = (
     <View style={{ gap: space.md, paddingBottom: space.md }}>
-      <FeedBanner heading="Community feed" subheading="Civic issues reported by people across India" />
+      <FeedBanner heading="Community feed" subheading="Civic issues reported by people across India">
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          onSubmit={() => setSearch(query.trim())}
+          placeholder="Search titles, descriptions, localities"
+          accessibilityLabel="Search reports"
+          busy={Boolean(search) && feed.isFetching && !feed.isFetchingNextPage}
+        />
+      </FeedBanner>
       <PillRow>
         {TABS.filter((t) => !t.auth || user).map((t) => (
           <Pill
@@ -163,6 +181,13 @@ export default function HomeScreen() {
             <FeedSkeleton />
           ) : feed.isError ? (
             <ErrorState error={feed.error} onRetry={() => void feed.refetch()} />
+          ) : search ? (
+            <EmptyState
+              icon={SearchX}
+              title={`No reports match "${search}"`}
+              body={category ? 'Try other words, or search all categories.' : 'Try fewer words, a locality name or a different sort.'}
+              action={<Button label="Clear search" variant="secondary" onPress={() => setQuery('')} />}
+            />
           ) : (
             <EmptyState
               icon={Inbox}
