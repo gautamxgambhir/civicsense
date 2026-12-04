@@ -1,11 +1,12 @@
-import { Camera, Map, Marker, type CameraRef, type ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
+import { Camera, Map, Marker, type CameraRef, type PressEvent, type ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { ArrowRight, LocateFixed, MapPin, MapPinned, X } from 'lucide-react-native';
+import { ArrowRight, Crosshair, LocateFixed, MapPin, MapPinned, Navigation, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Platform, Pressable, StyleSheet, View, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { placeLabel, timeAgo } from '@/lib/format-core';
+import { formatDistance, placeLabel, timeAgo } from '@/lib/format-core';
+import type { FeedItem } from '@/lib/types';
 import { mapStyle, prepareMapRequests } from '~/components/map/mapStyle';
 import { useCategories } from '~/components/providers/useCategories';
 import { useTheme } from '~/components/providers/ThemeProvider';
@@ -18,8 +19,8 @@ import { EmptyState } from '~/components/ui/States';
 import { Text } from '~/components/ui/Text';
 import { useToast } from '~/components/ui/Toast';
 import { INDIA_CENTER, inIndia } from '~/lib/config';
-import { fetchMapReports, fetchReportCard, searchPlaces, type MapPoint, type Place } from '~/lib/data';
-import { getApproximatePosition, getCurrentFix } from '~/lib/location';
+import { fetchFeed, fetchMapReports, fetchReportCard, searchPlaces, type MapPoint, type Place } from '~/lib/data';
+import { getApproximatePosition, getCurrentFix, type Fix } from '~/lib/location';
 import { keys } from '~/lib/query';
 import { radius, space, statusTone } from '~/lib/theme';
 
@@ -30,7 +31,15 @@ const STATUS_FILTERS = [
   { value: 'resolved', label: 'Resolved' },
 ];
 
+const NEAR_RADII = [2, 5, 10];
+
 interface View_ { minLat: number; minLng: number; maxLat: number; maxLng: number; zoom: number }
+
+/** Web-Mercator y for a latitude, so a map tap can be compared with pins in screen pixels. */
+function mercY(lat: number): number {
+  const r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
+  return Math.log(Math.tan(Math.PI / 4 + r / 2));
+}
 
 /** Every public report on a map. Pins are grouped on the server as you zoom out. */
 export default function ExploreScreen() {
@@ -48,6 +57,11 @@ export default function ExploreScreen() {
   const [places, setPlaces] = useState<Place[]>([]);
   const [placeBusy, setPlaceBusy] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  // "Near me": the person's position and the list of reports around it
+  const [me, setMe] = useState<Fix | null>(null);
+  const [nearOpen, setNearOpen] = useState(false);
+  const [nearKm, setNearKm] = useState(5);
   prepareMapRequests();
   const style = useMemo(() => mapStyle(scheme, colors), [scheme, colors]);
 
@@ -65,22 +79,81 @@ export default function ExploreScreen() {
     enabled: Boolean(selected),
   });
 
+  const near = useQuery({
+    queryKey: ['map-near', me?.latitude, me?.longitude, nearKm, category, status],
+    queryFn: () => fetchFeed({ tab: 'nearby', lat: me!.latitude, lng: me!.longitude, radiusKm: nearKm, category, status: status || null, limit: 30 }),
+    enabled: nearOpen && Boolean(me),
+    placeholderData: keepPreviousData,
+  });
+
   const onRegion = useCallback((e: NativeSyntheticEvent<ViewStateChangeEvent>) => {
     const { bounds, zoom } = e.nativeEvent;
     const [west, south, east, north] = bounds;
     setView({ minLat: south, minLng: west, maxLat: north, maxLng: east, zoom });
   }, []);
 
-  async function locate() {
+  async function locate(): Promise<Fix | null> {
     setLocating(true);
     try {
       const fix = await getCurrentFix();
+      setMe(fix);
       camera.current?.flyTo({ center: [fix.longitude, fix.latitude], zoom: 14, duration: 900 });
+      return fix;
     } catch (err) {
       toast((err as Error).message, 'error');
+      return null;
     } finally {
       setLocating(false);
     }
+  }
+
+  async function openNearMe() {
+    setSelected(null);
+    Keyboard.dismiss();
+    if (nearOpen) {
+      setNearOpen(false);
+      return;
+    }
+    const fix = me ?? (await locate());
+    if (!fix) return;
+    if (me) camera.current?.flyTo({ center: [fix.longitude, fix.latitude], zoom: 13, duration: 700 });
+    setNearOpen(true);
+  }
+
+  function selectPin(id: string) {
+    setNearOpen(false);
+    setSelected(id);
+  }
+
+  /**
+   * A tap on the map picks the pin under the finger (within a finger's width). The map's own pin
+   * taps are not reliable on every Android device, so this is what opens a report.
+   */
+  function onMapPress(e: NativeSyntheticEvent<PressEvent>) {
+    const pts = points.data ?? [];
+    if (!view || !size.width || !pts.length) {
+      setSelected(null);
+      return;
+    }
+    const [tx, ty] = e.nativeEvent.point;
+    const top = mercY(view.maxLat);
+    const span = top - mercY(view.minLat) || 1;
+    const lngSpan = view.maxLng - view.minLng || 1;
+    let best: MapPoint | null = null;
+    let bestD = Infinity;
+    for (const p of pts) {
+      const x = ((p.longitude - view.minLng) / lngSpan) * size.width;
+      const y = ((top - mercY(p.latitude)) / span) * size.height;
+      const reach = p.kind === 'cluster' ? clusterSize(p.count) / 2 + 10 : 26;
+      const d = Math.hypot(x - tx, y - ty);
+      if (d <= reach && d < bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+    if (!best) setSelected(null);
+    else if (best.kind === 'cluster') openCluster(best);
+    else if (best.id) selectPin(best.id);
   }
 
   // "Jump to a place", as on the website's map: the website's place search, after a short pause in typing.
@@ -139,7 +212,7 @@ export default function ExploreScreen() {
   const report = card.data;
   const category_ = report ? bySlug(report.category_slug) : undefined;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page }}>
+    <View style={{ flex: 1, backgroundColor: colors.page }} onLayout={(e: LayoutChangeEvent) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       <Map
         style={StyleSheet.absoluteFill}
         mapStyle={style}
@@ -150,7 +223,7 @@ export default function ExploreScreen() {
         attributionPosition={{ bottom: 8, left: 8 }}
         onRegionDidChange={onRegion}
         onDidFinishLoadingMap={onMapReady}
-        onPress={() => setSelected(null)}
+        onPress={onMapPress}
         accessibilityLabel="Map of reports"
       >
         <Camera ref={camera} initialViewState={{ center: [INDIA_CENTER.longitude, INDIA_CENTER.latitude], zoom: 4.2 }} minZoom={3} maxZoom={19} />
@@ -163,7 +236,7 @@ export default function ExploreScreen() {
               </View>
             </Marker>
           ) : p.id ? (
-            <Marker key={p.id} id={p.id} lngLat={[p.longitude, p.latitude]} anchor="center" onPress={() => setSelected(p.id)}>
+            <Marker key={p.id} lngLat={[p.longitude, p.latitude]} anchor="center" onPress={() => selectPin(p.id!)}>
               <View style={[
                 styles.point,
                 { backgroundColor: colors.surface, borderColor: p.status ? statusTone(p.status, scheme).dot : colors.borderStrong },
@@ -174,6 +247,11 @@ export default function ExploreScreen() {
             </Marker>
           ) : null,
         )}
+        {me ? (
+          <Marker key="me" lngLat={[me.longitude, me.latitude]} anchor="center">
+            <View style={[styles.me, { backgroundColor: colors.info, borderColor: colors.surface }]} accessibilityLabel="You are here" />
+          </Marker>
+        ) : null}
       </Map>
 
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
@@ -203,6 +281,8 @@ export default function ExploreScreen() {
           ))}
         </PillRow>
         <PillRow>
+          <Pill label="Near me" icon={Navigation} selected={nearOpen} onPress={openNearMe} variant="sort"
+            accessibilityLabel={nearOpen ? 'Hide reports near me' : 'Show reports near me'} />
           {STATUS_FILTERS.map((s) => <Pill key={s.value} label={s.label} selected={status === s.value} onPress={() => setStatus(s.value)} variant="sort" />)}
           {points.data ? (
             <View style={[styles.count, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -213,15 +293,65 @@ export default function ExploreScreen() {
         </PillRow>
       </View>
 
-      <View style={[styles.fab, { bottom: (selected ? 188 : 24) }]}>
-        <Pressable onPress={locate} accessibilityRole="button" accessibilityLabel="Show my location"
+      <View style={[styles.fab, { bottom: selected ? 188 : nearOpen ? NEAR_PANEL + 24 : 24 }]}>
+        <Pressable onPress={() => void locate()} accessibilityRole="button" accessibilityLabel="Show my location"
           style={({ pressed }) => [styles.fabButton, { backgroundColor: pressed ? colors.pressed : colors.surface, borderColor: colors.border, boxShadow: colors.shadowPop }]}>
           {locating ? <ActivityIndicator color={colors.accent} /> : <LocateFixed size={22} color={colors.accent} strokeWidth={2.1} />}
         </Pressable>
       </View>
 
+      {nearOpen && !selected ? (
+        <View style={[styles.near, { height: NEAR_PANEL, backgroundColor: colors.surface, borderColor: colors.border, boxShadow: colors.shadowPop }]}>
+          <View style={styles.nearHead}>
+            <View style={{ flex: 1 }}>
+              <Text variant="bodyStrong" accessibilityRole="header">Reports near you</Text>
+              <Text variant="caption" tone="muted">
+                {near.data ? `${near.data.length}${near.data.length === 30 ? '+' : ''} within ${nearKm} km, closest first` : `Within ${nearKm} km`}
+              </Text>
+            </View>
+            <IconButton icon={X} size={36} accessibilityLabel="Close the list" onPress={() => setNearOpen(false)} />
+          </View>
+          <PillRow style={{ paddingHorizontal: space.lg }}>
+            {NEAR_RADII.map((km) => (
+              <Pill key={km} label={`${km} km`} selected={nearKm === km} onPress={() => setNearKm(km)} accessibilityLabel={`Within ${km} kilometres`} />
+            ))}
+          </PillRow>
+          {near.isLoading ? (
+            <View style={styles.sheetLoading}><ActivityIndicator color={colors.accent} /></View>
+          ) : near.isError ? (
+            <View style={styles.nearEmpty}>
+              <Text variant="small" tone="muted">Could not load nearby reports.</Text>
+              <Button label="Try again" size="sm" variant="secondary" onPress={() => void near.refetch()} />
+            </View>
+          ) : (
+            <FlatList
+              data={near.data ?? []}
+              keyExtractor={(r) => r.id}
+              renderItem={({ item }) => <NearRow item={item} onShow={() => {
+                camera.current?.flyTo({ center: [item.longitude, item.latitude], zoom: 16, duration: 700 });
+                selectPin(item.id);
+              }} />}
+              contentContainerStyle={{ paddingBottom: space.md }}
+              ListEmptyComponent={
+                <View style={styles.nearEmpty}>
+                  <Crosshair size={22} color={colors.textMuted} strokeWidth={2} />
+                  <Text variant="small" tone="muted" style={{ textAlign: 'center' }}>
+                    {nearKm < 10 ? `No reports within ${nearKm} km. Try a wider distance.` : 'No reports within 10 km yet.'}
+                  </Text>
+                </View>
+              }
+            />
+          )}
+        </View>
+      ) : null}
+
       {selected ? (
-        <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: colors.shadowPop }]}>
+        <Pressable
+          onPress={() => report && router.push(`/issue/${report.id}`)}
+          accessibilityRole="button"
+          accessibilityLabel={report ? `Open report: ${report.title}` : 'Loading report'}
+          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: colors.shadowPop }]}
+        >
           {card.isLoading || !report ? (
             <View style={styles.sheetLoading}><ActivityIndicator color={colors.accent} /></View>
           ) : (
@@ -242,9 +372,37 @@ export default function ExploreScreen() {
               <Button label="Open report" trailingIcon={ArrowRight} variant="primary" onPress={() => router.push(`/issue/${report.id}`)} fullWidth />
             </>
           )}
-        </View>
+        </Pressable>
       ) : null}
     </View>
+  );
+}
+
+const NEAR_PANEL = 340;
+
+/** One nearby report: tap the row to open it, or the pin button to show it on the map. */
+function NearRow({ item, onShow }: { item: FeedItem; onShow: () => void }) {
+  const { colors } = useTheme();
+  const { bySlug } = useCategories();
+  const c = bySlug(item.category_slug);
+  return (
+    <Pressable
+      onPress={() => router.push(`/issue/${item.id}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}, ${formatDistance(item.distance_km)} away`}
+      style={({ pressed }) => [styles.nearRow, { backgroundColor: pressed ? colors.pressed : 'transparent', borderTopColor: colors.borderSubtle }]}
+    >
+      <CategoryTile icon={c?.icon} color={c?.color} size={36} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="smallStrong" numberOfLines={1}>{item.title}</Text>
+        <View style={styles.nearMeta}>
+          <Text variant="caption" tone="secondary">{formatDistance(item.distance_km)}</Text>
+          <StatusBadge status={item.status} />
+          <Text variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>{placeLabel(item)}</Text>
+        </View>
+      </View>
+      <IconButton icon={MapPin} size={36} accessibilityLabel={`Show ${item.title} on the map`} onPress={onShow} />
+    </Pressable>
   );
 }
 
@@ -263,6 +421,12 @@ const styles = StyleSheet.create({
   point: { width: 30, height: 30, borderRadius: 15, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   fab: { position: 'absolute', right: space.lg },
   fabButton: { width: 52, height: 52, borderRadius: 26, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  me: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
+  near: { position: 'absolute', left: space.md, right: space.md, bottom: space.md, paddingTop: space.md, gap: space.sm, borderRadius: radius.sheet, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  nearHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg, paddingRight: space.sm },
+  nearRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  nearMeta: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  nearEmpty: { alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.xl },
   sheet: { position: 'absolute', left: space.md, right: space.md, bottom: space.md, padding: space.lg, gap: space.md, borderRadius: radius.sheet, borderWidth: StyleSheet.hairlineWidth },
   sheetLoading: { height: 120, alignItems: 'center', justifyContent: 'center' },
   sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
