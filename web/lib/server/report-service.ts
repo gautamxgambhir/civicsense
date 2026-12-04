@@ -128,7 +128,52 @@ export async function runIntake(
   };
 }
 
-export async function createReport(service: SupabaseClient, userId: string, input: CreateReportInput) {
+export interface CreatedReport {
+  id: string;
+  publicCode: string;
+  moderationState: string;
+  authority: { name: string; shortName: string } | null;
+  submissionState: string;
+  /** true when this was a retry of a submit that had already created the report */
+  replayed?: boolean;
+}
+
+/**
+ * The report an earlier submit with the same idempotency key created, if any.
+ * Lets a client whose connection dropped after submitting retry safely.
+ */
+async function findReplayedReport(service: SupabaseClient, userId: string, clientRequestId: string): Promise<CreatedReport | null> {
+  const { data: report, error } = await service
+    .from('reports')
+    .select('id, public_code, moderation_state, authority_id')
+    .eq('reporter_id', userId)
+    .eq('client_request_id', clientRequestId)
+    .maybeSingle();
+  if (error || !report) return null;
+  const [{ data: authority }, { data: submission }] = await Promise.all([
+    report.authority_id
+      ? service.from('authorities').select('name, short_name').eq('id', report.authority_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    service.from('report_authority_submissions').select('state').eq('report_id', report.id).order('created_at').limit(1).maybeSingle(),
+  ]);
+  return {
+    id: report.id as string,
+    publicCode: report.public_code as string,
+    moderationState: report.moderation_state as string,
+    authority: authority ? { name: authority.name as string, shortName: authority.short_name as string } : null,
+    submissionState: (submission?.state as string | undefined) ?? (report.authority_id ? 'awaiting_user_submission' : 'not_routable'),
+    replayed: true,
+  };
+}
+
+export async function createReport(service: SupabaseClient, userId: string, input: CreateReportInput): Promise<CreatedReport> {
+  // A retried submit returns the report it already created (checked before rate limits and photo checks,
+  // because the first attempt has already moved the photos into the report's folder).
+  if (input.clientRequestId) {
+    const previous = await findReplayedReport(service, userId, input.clientRequestId);
+    if (previous) return previous;
+  }
+
   const { data: allowed, error: rlErr } = await service.rpc('report_rate_limit_ok', { p_user_id: userId });
   if (rlErr) throw new ReportError('Could not check submission limits. Please try again.', 503, 'db_unavailable');
   if (!allowed) throw new ReportError('You have submitted many reports recently. Please wait before submitting more.', 429, 'rate_limited');
@@ -208,10 +253,16 @@ export async function createReport(service: SupabaseClient, userId: string, inpu
         : null,
       moderation_state: mod.state,
       moderation_reason: mod.reason,
+      ...(input.clientRequestId ? { client_request_id: input.clientRequestId } : {}),
     })
     .select('id, public_code, title, description, category_slug, severity, latitude, longitude, address, landmark, locality, city, district, state, pincode, created_at')
     .single();
   if (error || !report) {
+    // Two copies of the same submit raced: the other one created the report.
+    if (error?.code === '23505' && input.clientRequestId) {
+      const previous = await findReplayedReport(service, userId, input.clientRequestId);
+      if (previous) return previous;
+    }
     console.error('[report-service] insert failed', error?.message);
     throw new ReportError('Could not save your report. Please try again.', 500, 'db_error');
   }

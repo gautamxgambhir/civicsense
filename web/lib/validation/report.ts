@@ -40,6 +40,11 @@ export const CreateReportSchema = z.object({
   images: z.array(EvidenceImageSchema).max(MAX_IMAGES).default([]),
   analysisId: uuid.nullable().optional(),
   acknowledgedDuplicateIds: z.array(uuid).max(10).default([]),
+  /**
+   * Idempotency key chosen by the client once per report. Retrying a submit with the
+   * same key returns the report created the first time instead of creating another.
+   */
+  clientRequestId: uuid.nullable().optional(),
 });
 export type CreateReportInput = z.infer<typeof CreateReportSchema>;
 
