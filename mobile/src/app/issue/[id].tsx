@@ -141,6 +141,7 @@ export default function IssueScreen() {
         }
       />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 96 + insets.bottom, gap: space.lg, paddingTop: space.md }}
         refreshControl={<RefreshControl refreshing={detailQ.isRefetching} onRefresh={reload} colors={[colors.accent]} progressBackgroundColor={colors.surface} />}
       >

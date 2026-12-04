@@ -161,6 +161,8 @@ export default function HomeScreen() {
         renderItem={renderItem}
         ListHeaderComponent={header}
         ItemSeparatorComponent={Separator}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: 32 }}
         onEndReachedThreshold={0.6}
         onEndReached={() => {
