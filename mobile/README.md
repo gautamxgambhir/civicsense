@@ -63,7 +63,13 @@ cd android
 ./gradlew bundleRelease                    # Play Store bundle -> app/build/outputs/bundle/release/app-release.aab
 ```
 
-On Windows, set `JAVA_HOME` to the JDK 17 folder and `ANDROID_HOME` to the SDK folder first.
+On Windows:
+
+- Set `JAVA_HOME` to the JDK 17 folder and `ANDROID_HOME` to the SDK folder first.
+- Native modules build with the SDK's CMake 3.31.6. `plugins/withShortNativePaths.js` sets this, and Gradle downloads it if it is missing. Its Ninja handles paths longer than 260 characters, which the deep `node_modules` paths need. Windows long paths must be on (`LongPathsEnabled=1`, the default on recent Windows).
+- Do not install the SDK under `%LOCALAPPDATA%` from a packaged app's terminal. Those writes can be redirected into the app's private storage.
+
+A phone-only APK is much smaller. `-PreactNativeArchitectures=arm64-v8a` covers nearly every current phone, at about 55 MB.
 
 **Release signing** uses the upload key in `mobile/credentials/`:
 

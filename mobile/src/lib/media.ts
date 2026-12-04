@@ -28,15 +28,16 @@ export class PhotoError extends Error {}
 export async function processPhoto(sourceUri: string): Promise<ProcessedPhoto> {
   let rendered;
   try {
-    rendered = await ImageManipulator.manipulate(sourceUri, { maxWidth: 4096, maxHeight: 4096 }).renderAsync();
+    // Decoding straight to the size limit keeps a 50 MP photo from filling a budget phone's memory.
+    rendered = await ImageManipulator.manipulate(sourceUri, { maxWidth: MAX_EDGE, maxHeight: MAX_EDGE }).renderAsync();
+    const scale = MAX_EDGE / Math.max(rendered.width, rendered.height);
+    if (scale < 1) {
+      rendered = await ImageManipulator.manipulate(sourceUri, { maxWidth: MAX_EDGE, maxHeight: MAX_EDGE })
+        .resize({ width: Math.round(rendered.width * scale), height: Math.round(rendered.height * scale) })
+        .renderAsync();
+    }
   } catch {
     throw new PhotoError('This photo could not be read. Try another one.');
-  }
-  const scale = Math.min(1, MAX_EDGE / Math.max(rendered.width, rendered.height));
-  if (scale < 1) {
-    rendered = await ImageManipulator.manipulate(sourceUri, { maxWidth: 4096, maxHeight: 4096 })
-      .resize({ width: Math.round(rendered.width * scale), height: Math.round(rendered.height * scale) })
-      .renderAsync();
   }
 
   let quality = 0.82;
@@ -78,6 +79,15 @@ export function discardDraftPhotos(keep: string[] = []): void {
         // already gone
       }
     }
+  }
+}
+
+export function deleteLocalFile(uri: string): void {
+  try {
+    const f = new File(uri);
+    if (f.exists) f.delete();
+  } catch {
+    // not ours or already gone
   }
 }
 

@@ -28,6 +28,8 @@ There is **no authority-side login or dashboard.** Authorities are reached throu
 
 Next.js 14 (App Router, React 18, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, Storage), Google Gemini REST API, OpenStreetMap (Leaflet tiles, Nominatim geocoding), zod, Vitest.
 
+Android: React Native with Expo SDK 58 and Expo Router (TypeScript), MapLibre for maps, TanStack Query. See [Android app](#android-app).
+
 ## Architecture
 
 ```
@@ -49,6 +51,7 @@ Roles, ownership, status transitions, counters, rate limits and notifications ar
 | `supabase/tests/` | Local Postgres harness + RLS / attack / lifecycle tests |
 | `web/` | The Next.js app (`lib/authority`, `lib/ai`, `lib/server`, `components`, `app`) |
 | `web/tests/` | Unit tests (+ opt-in live Gemini tests) |
+| `mobile/` | The Android app (Expo). Shares `web/lib` types, schemas and rules; see `mobile/README.md` |
 | `docs/` | Hackathon deck and real screenshots |
 | `TESTING_REPORT.md` | What was tested and the results |
 | `legacy/` | Archived prototype and removed authority desk. Not built |
@@ -90,6 +93,28 @@ See `web/.env.example`. Only `NEXT_PUBLIC_*` values reach the browser.
 | `NEXT_PUBLIC_SUPABASE_PROXY`, `SUPABASE_DNS_OVER_HTTPS` | no | For networks that block `*.supabase.co` (common in India): browser traffic goes through `/supabase-proxy`, and the server resolves Supabase over DoH. Realtime is not proxied, so notifications poll instead |
 | `NEXT_PUBLIC_MAP_TILE_URL`, `…_ATTRIBUTION`, `…_DARK` | no | Map tile provider (default: OSM) |
 
+## Android app
+
+`mobile/` is a native Android client for citizens. It is not a WebView. It has:
+
+- the feed
+- a map of reports
+- camera-first reporting with GPS, AI assistance and a duplicate check
+- issue tracking with the authority hand-off and fix verification
+- comments, activity and profile
+
+It uses the same Supabase project and the website's API. It sends the user's token as `Authorization: Bearer`, and the API accepts that alongside the browser's session cookie. Submits carry an idempotency key (`reports.client_request_id`), so retrying after a dropped connection never creates a duplicate report. Supabase traffic goes through the site's `/supabase-proxy`, as in the browser.
+
+Build an APK without an Expo account:
+
+```bash
+cd mobile && npm install && cp .env.example .env   # add the public anon key
+npx expo prebuild -p android --clean
+cd android && ./gradlew assembleRelease            # needs JDK 17 and the Android SDK
+```
+
+Everything else is in `mobile/README.md`, including signing, Google sign-in and Play Store bundles.
+
 ## Supabase setup
 
 1. Run the migrations (above). They create tables, RLS, RPCs, triggers, the private `report-media` storage bucket and its policies, and the category and authority reference data.
@@ -104,6 +129,7 @@ See `web/.env.example`. Only `NEXT_PUBLIC_*` values reach the browser.
 2. Supabase → Auth → Providers → **Google**: enable it and paste the client ID and secret.
 3. Make sure your app's `/auth/callback` URL is in Supabase's Redirect URLs (see above).
 4. Set `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true` and restart.
+5. Android: no extra setup. The app asks Supabase to return to `/auth/callback?app=android`, and that route hands the code back to the app (`civicsense://auth/callback`), which finishes the PKCE exchange.
 
 Flow: `/login` → Google → Supabase callback → `/auth/callback` (code exchange, profile created by trigger) → the original page. If the provider returns an error, the user goes back to `/login` with a readable message. Note: the Google step redirects the browser to `*.supabase.co` directly, so on networks that block that domain the user needs working DNS (for example a DoH-enabled browser) for Google sign-in. Email sign-in works through the proxy.
 

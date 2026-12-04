@@ -213,6 +213,12 @@ export function categoryInk(hex: string | null | undefined, scheme: ColorScheme)
   return `#${mix((n >> 16) & 255)}${mix((n >> 8) & 255)}${mix(n & 255)}`;
 }
 
+/** A colour from the palette at a given opacity, e.g. for gradient stops that fade out. */
+export function withAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
 export function categoryTile(hex: string | null | undefined, scheme: ColorScheme): string {
   const color = hex && /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#94A3B8';
   const n = parseInt(color.slice(1), 16);

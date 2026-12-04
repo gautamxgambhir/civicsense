@@ -16,9 +16,9 @@ import { Pill, PillRow } from '~/components/ui/Pill';
 import { EmptyState } from '~/components/ui/States';
 import { Text } from '~/components/ui/Text';
 import { useToast } from '~/components/ui/Toast';
-import { INDIA_CENTER } from '~/lib/config';
+import { INDIA_CENTER, inIndia } from '~/lib/config';
 import { fetchMapReports, fetchReportCard, type MapPoint } from '~/lib/data';
-import { getCurrentFix } from '~/lib/location';
+import { getApproximatePosition, getCurrentFix } from '~/lib/location';
 import { keys } from '~/lib/query';
 import { radius, space, statusTone } from '~/lib/theme';
 
@@ -78,6 +78,18 @@ export default function ExploreScreen() {
     }
   }
 
+  // Open on the person's own area when location is already allowed (never prompts here).
+  const centred = useRef(false);
+  function onMapReady() {
+    if (centred.current) return;
+    centred.current = true;
+    getApproximatePosition()
+      .then((fix) => {
+        if (fix && inIndia(fix.latitude, fix.longitude)) camera.current?.jumpTo({ center: [fix.longitude, fix.latitude], zoom: 11.5 });
+      })
+      .catch(() => undefined);
+  }
+
   function openCluster(p: MapPoint) {
     camera.current?.easeTo({ center: [p.longitude, p.latitude], zoom: Math.min(18, (view?.zoom ?? 5) + 2.5), duration: 500 });
   }
@@ -99,6 +111,7 @@ export default function ExploreScreen() {
         touchPitch={false}
         attributionPosition={{ bottom: 8, left: 8 }}
         onRegionDidChange={onRegion}
+        onDidFinishLoadingMap={onMapReady}
         onPress={() => setSelected(null)}
         accessibilityLabel="Map of reports"
       >

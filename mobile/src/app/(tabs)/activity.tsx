@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { BadgeCheck, Bell, CheckCheck, CircleCheck, MessageSquare, MessageSquareReply, RadioTower, ShieldAlert, type LucideIcon } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { timeAgo } from '@/lib/format-core';
 import type { Notification } from '@/lib/types';
@@ -45,6 +45,11 @@ export default function ActivityScreen() {
   });
   const items = useMemo(() => q.data?.pages.flat() ?? [], [q.data]);
   const unread = items.filter((n) => !n.read_at).length;
+
+  // Keep the tab badge in step with what this list just loaded.
+  useEffect(() => {
+    if (q.dataUpdatedAt) void queryClient.invalidateQueries({ queryKey: keys.unread });
+  }, [q.dataUpdatedAt, queryClient]);
 
   async function markAll() {
     try {

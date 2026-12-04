@@ -69,7 +69,7 @@ export default function IssueScreen() {
     setMenu(false);
     Alert.alert(
       'Withdraw this report?',
-      'This permanently deletes the report, its photos, comments and timeline. This cannot be undone.',
+      'This permanently deletes the report, its comments and timeline. Its photos are removed from storage within a day. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -81,6 +81,8 @@ export default function IssueScreen() {
               toast('Report withdrawn', 'success');
               void queryClient.invalidateQueries({ queryKey: ['feed'] });
               void queryClient.invalidateQueries({ queryKey: ['my-reports'] });
+              void queryClient.invalidateQueries({ queryKey: keys.notifications });
+              void queryClient.invalidateQueries({ queryKey: keys.unread });
               router.back();
             } catch (err) {
               toast(friendlyError(err, 'Could not withdraw the report.'), 'error');

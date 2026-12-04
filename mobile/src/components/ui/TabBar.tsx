@@ -98,5 +98,5 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', gap: 3, minHeight: 56 },
   indicator: { width: 58, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   report: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', marginTop: -20 },
-  reportLabel: { fontWeight: '600', marginTop: 2 },
+  reportLabel: { fontWeight: '600', marginTop: -2 },
 });

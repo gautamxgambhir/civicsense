@@ -7,7 +7,7 @@ import { useTheme } from '~/components/providers/ThemeProvider';
 import { Avatar } from '~/components/ui/Avatar';
 import { Button } from '~/components/ui/Button';
 import { Text } from '~/components/ui/Text';
-import { radius, space } from '~/lib/theme';
+import { radius, space, withAlpha } from '~/lib/theme';
 
 const ART_LIGHT = require('../../../assets/brand/banner-india-gate.webp');
 const ART_DARK = require('../../../assets/brand/banner-india-gate-dusk.webp');
@@ -32,11 +32,12 @@ export function FeedBanner({ heading, subheading, children }: { heading: string;
         )}
       </View>
 
-      <View style={[styles.banner, { borderColor: colors.borderSubtle, backgroundImage: `linear-gradient(100deg, ${colors.skyA} 0%, ${colors.skyB} 100%)` }]}>
+      <View style={[styles.banner, { borderColor: colors.borderSubtle, backgroundColor: colors.skyA }]}>
         <View style={styles.artWrap} pointerEvents="none">
           <Image source={scheme === 'dark' ? ART_DARK : ART_LIGHT} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right bottom" accessibilityIgnoresInvertColors />
-          {/* Soft left edge so the art melts into the sky, as on the website */}
-          <View style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(90deg, ${colors.skyA} 0%, rgba(0,0,0,0) 42%)` }]} />
+          {/* The art melts into the sky from its left edge, as the website's mask does. The fade starts
+              from the banner's own colour, so the edge of the art never shows as a line. */}
+          <View style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(90deg, ${colors.skyA} 0%, ${withAlpha(colors.skyA, 0)} 48%)` }]} />
         </View>
         <Text variant="title" style={{ maxWidth: '62%' }}>{heading}</Text>
         <Text variant="small" tone="secondary" style={{ marginTop: 4, maxWidth: '56%' }}>{subheading}</Text>

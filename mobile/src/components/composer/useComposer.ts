@@ -11,7 +11,7 @@ import {
 } from '~/lib/data';
 import { clearDraft, loadDraft, saveDraft, type DraftLocation, type DraftPhoto } from '~/lib/draft';
 import { ApiError, friendlyError, isNetworkError } from '~/lib/errors';
-import { evidencePath, keepForDraft, localFileExists, PhotoError, processPhoto, uploadPhoto, UploadError } from '~/lib/media';
+import { deleteLocalFile, evidencePath, keepForDraft, localFileExists, PhotoError, processPhoto, uploadPhoto, UploadError } from '~/lib/media';
 
 export type PhotoStatus = 'processing' | 'uploading' | 'done' | 'error';
 export interface ComposerPhoto extends DraftPhoto {
@@ -159,23 +159,25 @@ export function useComposer() {
       status: 'processing', progress: 0,
     }));
     mutatePhotos((prev) => [...prev, ...added]);
-    await Promise.all(take.map(async (asset, i) => {
+    // One photo is prepared at a time (memory); each upload starts as soon as its photo is ready.
+    for (let i = 0; i < take.length; i++) {
       const localId = added[i].localId;
       try {
-        const processed = await processPhoto(asset.uri);
+        const processed = await processPhoto(take[i].uri);
         const uri = keepForDraft(processed.uri);
         patchPhoto(localId, { uri, previewUri: uri, width: processed.width, height: processed.height, sizeBytes: processed.sizeBytes, blurDataUrl: processed.blurDataUrl });
-        await upload(localId);
+        void upload(localId);
       } catch (err) {
         patchPhoto(localId, { status: 'error', error: err instanceof PhotoError ? err.message : 'This photo could not be prepared.' });
       }
-    }));
+    }
     return assets.length - take.length;
   }
 
   async function removePhoto(localId: string) {
     const photo = photosRef.current.find((p) => p.localId === localId);
     mutatePhotos((prev) => prev.filter((p) => p.localId !== localId));
+    if (photo?.uri) deleteLocalFile(photo.uri);
     if (photo?.path && photo.uploaded) await removeUpload(photo.path).catch(() => undefined);
   }
 
